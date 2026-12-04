@@ -1,0 +1,129 @@
+/* ============================================================
+   店铺首页 · 夜间灯光层（ticket 06）
+   ------------------------------------------------------------
+   换灯光，不换模型。这一层只做两件事：
+
+   1) 把「一套灯 rig」的位置与投影方向写成 token：白天主光在左上、
+      投影落右下；夜里橱窗在右上成为唯一主光，投影翻到左下。
+   2) 用这批 token 改布光与材质明暗。几何、店员、五件展品的形状与文案
+      一律不动；材质色值本身仍由 app/shop-contract.css 唯一提供（ADR-0003）。
+
+   选择器统一带 html 前缀，优先级高于 app/page.tsx 后加载的 shop-stage.css，
+   因此不必改动材质层，也不会与移动端的媒体查询（ticket 07）抢同一条规则。
+   ============================================================ */
+
+:root {
+  /* 白天：主光在左上，投影落右下；橱窗不发光。 */
+  --shop-key-light-x: 14%;
+  --shop-key-light-y: 2%;
+  --shop-cast-shadow-x: 8px;
+  --shop-cast-shadow-y: 10px;
+  --shop-window-beam: none;
+}
+
+html[data-joy-color-scheme="dark"] {
+  /* 夜里：橱窗在右上，是唯一主光；投影方向随之翻到左下。 */
+  --shop-key-light-x: 84%;
+  --shop-key-light-y: 8%;
+  --shop-cast-shadow-x: -9px;
+  --shop-cast-shadow-y: 9px;
+  --shop-window-beam: linear-gradient(
+    118deg,
+    transparent 40%,
+    rgb(var(--shop-warm) / 0.035) 52%,
+    rgb(var(--shop-warm) / 0.17) 62%,
+    rgb(var(--shop-warm) / 0.05) 72%,
+    transparent 84%
+  );
+}
+
+/* ---------- 1. 光池：位置由 rig token 驱动，白天 / 夜间只换布光 ---------- */
+html:not([data-joy-color-scheme="dark"]) .shop-stage .shop-light-layer {
+  background:
+    radial-gradient(58% 42% at var(--shop-key-light-x) var(--shop-key-light-y),
+      rgb(var(--shop-warm) / 0.30) 0%, transparent 68%),
+    radial-gradient(90% 34% at 50% 58%, rgb(var(--shop-warm) / 0.10) 0%, transparent 72%);
+}
+html[data-joy-color-scheme="dark"] .shop-stage .shop-light-layer {
+  background:
+    radial-gradient(46% 58% at var(--shop-key-light-x) var(--shop-key-light-y),
+      rgb(var(--shop-warm) / 0.24) 0%, transparent 64%),
+    radial-gradient(70% 26% at 50% 60%, rgb(var(--shop-warm) / 0.09) 0%, transparent 70%);
+}
+
+/* 灯光层的两个「灯片」：压暗背光侧 + 斜切进来的橱窗光束。
+   白天两者都为空，所以白天的画面与材质层完全一致。 */
+.shop-stage .shop-light-layer::before,
+.shop-stage .shop-light-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-joy-color-scheme="dark"] .shop-stage .shop-light-layer::before {
+  background: radial-gradient(70% 80% at 4% 0%, rgb(var(--shop-shadow) / 0.55) 0%, transparent 72%);
+}
+html[data-joy-color-scheme="dark"] .shop-stage .shop-light-layer::after {
+  background-image: var(--shop-window-beam);
+  mix-blend-mode: screen;
+}
+
+/* ---------- 2. 投影方向：同一 rig 决定所有接触阴影与投影的落点 ---------- */
+html:root .shop-stage .exhibit__shadow {
+  left: calc(-14% + var(--shop-cast-shadow-x));
+  right: calc(-14% - var(--shop-cast-shadow-x));
+  background: radial-gradient(ellipse at calc(50% + var(--shop-cast-shadow-x)) 50%,
+    rgb(var(--shop-shadow) / 0.34) 0%, transparent 72%);
+}
+html:root .shop-stage .badge__shadow {
+  left: calc(-10% + var(--shop-cast-shadow-x));
+  right: calc(-10% - var(--shop-cast-shadow-x));
+  background: radial-gradient(ellipse at calc(50% + var(--shop-cast-shadow-x)) 50%,
+    rgb(var(--shop-shadow) / 0.34) 0%, transparent 72%);
+}
+html:root .shop-stage .exhibit__card {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    var(--shop-cast-shadow-x) var(--shop-cast-shadow-y) 12px -7px rgb(var(--shop-shadow) / 0.48),
+    0 14px 20px -14px rgb(var(--shop-shadow) / 0.34);
+}
+
+/* ---------- 3. 材质：墙地压暗由契约负责，这里只保住铜件与招牌的高光 ---------- */
+/* 黄铜支架：中间一道镜面高光，两主题共用；夜里的 brass-hi 比白天更亮。 */
+html:root .shop-stage .exhibit__stand {
+  background: linear-gradient(
+    90deg,
+    var(--brass) 0%,
+    var(--brass-hi) 38%,
+    rgb(255 250 235 / 0.92) 50%,
+    var(--brass-hi) 62%,
+    var(--brass) 100%
+  );
+}
+/* 夜里补一圈极淡的辉光，让铜件从压暗的木色里浮出来。 */
+html[data-joy-color-scheme="dark"] .shop-stage .exhibit__stand,
+html[data-joy-color-scheme="dark"] .shop-stage .exhibit__stand::after,
+html[data-joy-color-scheme="dark"] .shop-stage .exhibit__star {
+  filter: drop-shadow(0 0 5px rgb(var(--shop-brass-hi) / 0.45));
+}
+/* 招牌保留木纹，只叠一层铜色 glint，不换形状、不换字。 */
+html[data-joy-color-scheme="dark"] .shop-stage .signboard {
+  background:
+    linear-gradient(155deg, rgb(var(--shop-brass-hi) / 0.30) 0%, transparent 46%),
+    linear-gradient(160deg, var(--wood-top-hi) 0%, var(--wood-top) 48%, var(--wood-top-lo) 100%);
+}
+
+/* ---------- 4. 店员：只有右上来的暖光勾边，剪影与位置不变 ---------- */
+html[data-joy-color-scheme="dark"] .shop-stage .clerk {
+  filter:
+    drop-shadow(3px -2px 3px rgb(var(--shop-warm) / 0.42))
+    drop-shadow(6px -4px 10px rgb(var(--shop-warm) / 0.16));
+}
+
+/* ---------- 5. 接缝：渐隐终点与下方内容区都落到同一个 --background ---------- */
+html[data-joy-color-scheme="dark"] .shop-stage .fade-bottom {
+  background: linear-gradient(180deg, transparent 0%, rgb(var(--background)) 94%);
+}
+html[data-joy-color-scheme="dark"] .below-fold {
+  background-color: rgb(var(--background));
+}

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>dark mode harness</title>
+  <script>
+    /* 让整页就是被测量的主题：与真实 next-themes 一样把属性写在 <html> 上，
+       这样 html[data-joy-color-scheme="dark"] 的优先级规则也能被覆盖到。 */
+    (function () {
+      var theme = new URLSearchParams(location.search).get('theme');
+      document.documentElement.setAttribute('data-joy-color-scheme', theme === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
+  <!-- 与真实站点的加载顺序一致：layout 的全局样式（含契约 + 夜间层）先，页面材质层后。 -->
+  <link rel="stylesheet" href="../app/globals.css">
+  <link rel="stylesheet" href="../app/shop-stage.css">
+  <link rel="stylesheet" href="../components/shop/below-fold.css">
+  <!-- 真实站点由 Tailwind 的 @apply bg-background 给 body 上色；file:// 下 @apply
+       不生效，这里用同一条语义 token 复刻，才能验接缝两端确实同色。 -->
+  <style>body { margin: 0; background-color: rgb(var(--background)); }</style>
+</head>
+<body>
+  <div class="shop-stage" data-shop-stage="true">
+    <svg class="shop-room" viewBox="0 0 1440 900" aria-hidden="true">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--wall-a)"/><stop offset="1" stop-color="var(--wall-b)"/>
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="560" fill="url(#wall)"/>
+    </svg>
+    <div class="shop-grain"></div>
+    <div class="shop-light-layer"></div>
+
+    <div class="signboard">One Piece</div>
+
+    <div class="skillboard" data-skillboard="true">
+      <div class="skillboard__head"><h3>技能板 · 不单卖</h3></div>
+      <div class="shop-chips"><span class="shop-chip">React</span></div>
+    </div>
+
+    <a class="nav-obj shelf" href="/post" data-nav-object="shelf">
+      <div class="shelf__row"><i></i><i></i></div>
+      <span class="nav-obj__label">书架 → 文章</span>
+    </a>
+    <a class="nav-obj notes" href="/thoughts" data-nav-object="notes">
+      <i></i><i></i><span class="nav-obj__label">便签墙 → 碎碎念</span>
+    </a>
+    <a class="nav-obj books" href="/book" data-nav-object="books">
+      <i></i><i></i><span class="nav-obj__label">书堆 → 书籍</span>
+    </a>
+
+    <div class="clerk" title="店员 · 点头像打个招呼">
+      <svg viewBox="0 0 320 460" role="img" aria-label="店员上半身"><rect x="40" y="40" width="240" height="380" fill="var(--skin-a)"/></svg>
+    </div>
+
+    <div class="counter" data-counter="true">
+      <div class="counter__top"></div>
+      <div class="counter__face"></div>
+    </div>
+
+    <button type="button" class="exhibit" data-exhibit-id="card-market-nextjs" style="left:42%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card">
+        <span class="exhibit__num">01</span>
+        <span class="exhibit__name">card-market-nextjs</span>
+        <span class="exhibit__tag">同一业务的第二套栈</span>
+      </span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="card-market" style="left:54%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card">
+        <span class="exhibit__num">02</span>
+        <span class="exhibit__name">card-market</span>
+        <span class="exhibit__tag">TanStack + Directus</span>
+      </span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="openedu" style="left:66%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card">
+        <span class="exhibit__num">03</span>
+        <span class="exhibit__name">openedu</span>
+        <span class="exhibit__tag">Flutter + FastAPI</span>
+      </span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="basketball-highlights" style="left:78%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card">
+        <span class="exhibit__num">04</span>
+        <span class="exhibit__name">basketball-highlights</span>
+        <span class="exhibit__tag">Bun + CF Workers</span>
+      </span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="chat-ollama" style="left:90%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card">
+        <span class="exhibit__num">05</span>
+        <span class="exhibit__name">chat-ollama</span>
+        <span class="exhibit__tag">RN + Ollama</span>
+      </span>
+      <span class="exhibit__stand"></span>
+      <span class="exhibit__star">★ 4</span>
+    </button>
+
+    <a class="badge" href="/profile" data-nav-object="badge">
+      <span class="badge__shadow"></span>
+      <span class="badge__card"><span class="badge__dot"></span><span class="badge__t">关于</span></span>
+    </a>
+
+    <div class="fade-bottom"></div>
+  </div>
+
+  <div class="below-fold" data-below-fold="true">
+    <div class="below-fold__inner"><div class="bf-lead"><h1>接缝测试</h1></div></div>
+  </div>
+
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      // 前缀拆开拼，避免脚本源码本身被 shell 的 grep 当成结果行。
+      var PK = 'HARNESS' + '-KV|';
+      var PL = 'HARNESS' + '-LINE|';
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+      function kv(k, v) { out.push(PK + k + '=' + (v == null ? '' : String(v))); }
+
+      function cs(sel, pseudo) {
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        return getComputedStyle(el, pseudo || null);
+      }
+      function val(s, name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+      function prop(s, name) {
+        if (!s) return '';
+        // 自定义属性在元素上读取；内建属性在 style 上读取。
+        var v = s.getPropertyValue(name);
+        return v ? String(v).trim() : '';
+      }
+      function lum(triplet) {
+        var p = String(triplet).trim().split(/\s+/).map(Number);
+        if (p.length !== 3 || p.some(isNaN)) return NaN;
+        return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+      }
+      function rect(sel) {
+        var el = document.querySelector(sel);
+        if (!el) return '';
+        var r = el.getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height].map(function (n) { return Math.round(n * 100) / 100; }).join(',');
+      }
+
+      var theme = document.documentElement.getAttribute('data-joy-color-scheme') || 'light';
+      kv('theme', theme);
+
+      // --- 灯光 rig 的单一来源：位置 / 投影方向 / 橱窗光束 ---
+      var stage = cs('.shop-stage');
+      var lightLayer = cs('.shop-light-layer');
+      kv('key-light-x', prop(stage, '--shop-key-light-x'));
+      kv('key-light-y', prop(stage, '--shop-key-light-y'));
+      kv('cast-shadow-x', prop(stage, '--shop-cast-shadow-x'));
+      kv('cast-shadow-y', prop(stage, '--shop-cast-shadow-y'));
+      kv('window-beam', prop(stage, '--shop-window-beam'));
+      kv('light-layer-bg', prop(lightLayer, 'background-image'));
+      kv('light-layer-after-bg', prop(cs('.shop-light-layer', '::after'), 'background-image'));
+
+      // --- 材质 token ---
+      ['--shop-wall-a', '--shop-floor-a', '--shop-wood-top', '--shop-warm',
+       '--shop-shadow', '--shop-paper', '--shop-ink', '--shop-ink-soft',
+       '--shop-wall-ink', '--shop-brass', '--shop-brass-hi', '--background'
+      ].forEach(function (t) { kv(t, val(null, t)); });
+
+      // --- 纸牌深字 / 墙上标签浅字（-ink 与 -wall-ink 两种角色） ---
+      kv('stage-bg', prop(stage, 'background-color'));
+      kv('paper-ink-color', prop(cs('.exhibit__name'), 'color'));
+      kv('paper-bg-image', prop(cs('.exhibit__card'), 'background-image'));
+      kv('wall-ink-color', prop(cs('.nav-obj__label'), 'color'));
+
+      // --- 铜件高光与招牌 ---
+      kv('brass-stand-bg', prop(cs('.exhibit__stand'), 'background-image'));
+      kv('brass-stand-filter', prop(cs('.exhibit__stand'), 'filter'));
+      kv('signboard-bg', prop(cs('.signboard'), 'background-image'));
+
+      // --- 布光：店员暖光勾边 / 投影方向 ---
+      kv('clerk-filter', prop(cs('.clerk'), 'filter'));
+      kv('exhibit-shadow-left', prop(cs('.exhibit__shadow'), 'left'));
+      kv('exhibit-shadow-bg', prop(cs('.exhibit__shadow'), 'background-image'));
+      kv('exhibit-card-shadow', prop(cs('.exhibit__card'), 'box-shadow'));
+
+      // --- 接缝：场景渐隐与下方 DOM 区同色 ---
+      kv('fade-bg-image', prop(cs('.fade-bottom'), 'background-image'));
+      kv('below-bg', prop(cs('.below-fold'), 'background-color'));
+      kv('body-bg', prop(cs('body'), 'background-color'));
+
+      // --- 几何：换灯不换模型 ---
+      kv('clerk-rect', rect('.clerk'));
+      kv('counter-rect', rect('.counter'));
+      kv('exhibit-rects', [].map.call(document.querySelectorAll('.exhibit'), function (el) {
+        var r = el.getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height].map(function (n) { return Math.round(n * 100) / 100; }).join(',');
+      }).join(';'));
+      kv('exhibit-count', document.querySelectorAll('.exhibit').length);
+      kv('exhibit-names', [].map.call(document.querySelectorAll('.exhibit__name'), function (el) { return el.textContent.trim(); }).join('|'));
+
+      // 单页内就能判定的断言（跨主题的比较在 shell 里做）。
+      var paperInk = lum(val(null, '--shop-ink'));
+      var wallInk = lum(val(null, '--shop-wall-ink'));
+      rec(paperInk < 100, 'paper ink is dark ink', 'L=' + paperInk.toFixed(1));
+      if (theme === 'dark') {
+        rec(wallInk > 140, 'wall ink is light on dark wall', 'L=' + wallInk.toFixed(1));
+        rec(lum(val(null, '--shop-brass-hi')) > 180, 'brass highlight stays bright', 'L=' + lum(val(null, '--shop-brass-hi')).toFixed(1));
+      }
+      rec(document.querySelectorAll('.exhibit').length === 5, 'exactly five exhibits in fixture');
+
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; }) ? 'DARK_FIXTURE_FAIL' : 'DARK_FIXTURE_PASS';
+    })();
+  </script>
+</body>
+</html>
