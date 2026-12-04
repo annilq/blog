@@ -4,7 +4,7 @@
  * ②应用场景 ③技术栈分组（前端 / 后端 / 基础设施）④截图横滑 ⑤出口。
  * 五件展品共用同一结构，内容全部来自 lib/shop/exhibits.ts。
  *
- * DOM UI 只用语义 token（ADR-0003），没有表单、没有「商品」。
+ * DOM UI 只用语义 token（ADR-0003），没有表单，术语严格按 GLOSSARY.md（展品 / 服务包）。
  * 打开时由宿主给场景加 data-scene-paused；ticket 10 的 3D 命中可复用
  * 同一个组件与 openExhibitModal() 入口。 */
 "use client";
