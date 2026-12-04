@@ -20,9 +20,13 @@ export const SITE_NAME = "One Piece";
  */
 export const SITE_TITLE = "One Piece · 刘强";
 
-// 描述此前是字面量 "write something..."。这里写站点真实有什么、是谁写的。
+// 描述此前是字面量 "write something..."，后来写成了「笔记」。站点现在的定位是
+// 「个人项目以及技能展示，希望可以获取一些开发任务」，所以描述必须先说清可接的活
+// （远程全职 / 兼职 / 按项目合作、价格面议），再说身份。这里一处改，metadata /
+// openGraph / twitter（app/layout.tsx）与 sitemap / RSS（lib/generate-static.ts）
+// 全部同步；身份（One Piece · 刘强）保持不变。
 export const SITE_DESCRIPTION =
-  "刘强的前端开发笔记：Web、React Native、跨平台与工程化，以及还没成文的碎碎念。";
+  "刘强 · 前端开发，目前可接受远程全职 / 兼职 / 按项目合作（价格面议）。这里是我做过的 Web、React Native、Flutter 与工程化项目。";
 
 /*
  * 站点的绝对地址。OG 图与 canonical 必须是绝对 URL，否则爬虫拿不到。

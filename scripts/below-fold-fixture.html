@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>below fold harness</title>
+  <!-- 直接链接真实样式：计算样式不可能是第二套真相（与 contact-bubble-fixture 同pattern）。 -->
+  <link rel="stylesheet" href="../app/shop-stage.css">
+  <link rel="stylesheet" href="../components/shop/below-fold.css">
+  <style>
+    /* 语义 token 取自 app/globals.css，场景 token 取自 app/shop-contract.css（均为浅色）。 */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --background: 255 255 255;
+      --surface: 251 252 254;
+      --surface-muted: 240 244 248;
+      --foreground: 23 26 28;
+      --muted: 85 94 104;
+      --rule: 99 107 116;
+      --link: 11 107 203;
+      --shop-warm: 255 214 165;
+      --shop-shadow: 42 37 33;
+      --shop-wall-a: 248 243 234;
+      --shop-wall-b: 236 226 210;
+      --shop-floor-a: 227 210 186;
+      --shop-floor-b: 214 191 162;
+      --shop-side-l: 236 224 205;
+      --shop-side-r: 228 213 192;
+      --shop-wood-top: 199 154 102;
+      --shop-wood-top-hi: 224 189 140;
+      --shop-wood-top-lo: 179 131 79;
+      --shop-wood-face: 183 138 88;
+      --shop-wood-face-lo: 156 112 69;
+      --shop-paper: 255 253 248;
+      --shop-paper-edge: 232 224 210;
+      --shop-ink: 35 39 43;
+      --shop-ink-soft: 96 106 116;
+      --shop-wall-ink: 96 106 116;
+      --shop-brass: 185 140 74;
+      --shop-brass-hi: 229 197 138;
+      --shop-light: 255 245 223;
+    }
+    /* 真实页面里 Tailwind preflight 会全局设 border-box；夹具必须带上，否则
+       padding 会把 max-width:44rem 的容器撑宽，移动端出现假性横向溢出。 */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: rgb(var(--background)); color: rgb(var(--foreground)); font-family: var(--font-sans); }
+    /* 夹具里把舞台压到 180px，让整块下方内容能进同一张截图。真实页面是 100dvh。 */
+    #stage-tail { height: 180px !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 接缝左半：场景底部渐隐到 --background（真实页面里是 100dvh 的 ShopStage）。 -->
+  <div class="shop-stage" id="stage-tail" data-shop-stage="true" aria-hidden="true">
+    <div class="fade-bottom" data-fade-bottom></div>
+  </div>
+
+  <!-- 接缝右半 + 完整下方内容：DOM 结构与 BelowFold.tsx 一致。 -->
+  <section class="below-fold" id="below-fold" data-below-fold="true">
+    <div class="below-fold__inner" data-below-fold-container="true">
+      <div class="bf-lead">
+        <h1>One Piece</h1>
+        <p>刘强 · 前端开发。这里是我做过的项目，以及可以找我做的事。</p>
+      </div>
+
+      <nav class="bf-entries" aria-label="站内导览">
+        <a class="bf-entry" data-below-entry="true" href="/post"><span class="bf-entry__t">文章</span><span class="bf-entry__d">Web、RN、工程化</span></a>
+        <a class="bf-entry" data-below-entry="true" href="/thoughts"><span class="bf-entry__t">碎碎念</span><span class="bf-entry__d">还没成文的短句</span></a>
+        <a class="bf-entry" data-below-entry="true" href="/book"><span class="bf-entry__t">书籍</span><span class="bf-entry__d">在读与划线笔记</span></a>
+        <a class="bf-entry" data-below-entry="true" href="/profile"><span class="bf-entry__t">关于</span><span class="bf-entry__d">经历与联系方式</span></a>
+      </nav>
+
+      <div class="bf-ex-list">
+        <h2 class="bf-sec-h">柜台上的五件展品</h2>
+        <ul class="bf-ex-list__items">
+          <li><button class="bf-ex-item" type="button" data-below-exhibit="card-market-nextjs"><span class="bf-ex-item__n">01</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">card-market-nextjs</span><span class="bf-ex-item__tl">同一业务的第二套栈</span></span><span class="bf-ex-item__go">查看 →</span></button></li>
+          <li><button class="bf-ex-item" type="button" data-below-exhibit="card-market"><span class="bf-ex-item__n">02</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">card-market</span><span class="bf-ex-item__tl">TanStack + Directus</span></span><span class="bf-ex-item__go">查看 →</span></button></li>
+          <li><button class="bf-ex-item" type="button" data-below-exhibit="openedu"><span class="bf-ex-item__n">03</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">openedu</span><span class="bf-ex-item__tl">Flutter + FastAPI</span></span><span class="bf-ex-item__go">查看 →</span></button></li>
+          <li><button class="bf-ex-item" type="button" data-below-exhibit="basketball-highlights"><span class="bf-ex-item__n">04</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">basketball-highlights</span><span class="bf-ex-item__tl">Bun + CF Workers</span></span><span class="bf-ex-item__go">查看 →</span></button></li>
+          <li><button class="bf-ex-item" type="button" data-below-exhibit="chat-ollama"><span class="bf-ex-item__n">05</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">chat-ollama</span><span class="bf-ex-item__tl">RN + Ollama</span></span><span class="bf-ex-item__go">查看 →</span></button></li>
+        </ul>
+      </div>
+
+      <div class="bf-foot-contact">
+        <div class="bf-foot-contact__txt">
+          <strong>在找远程全职 / 兼职 / 按项目合作</strong>
+          <span>价格面议 · 直接联系最快</span>
+        </div>
+        <button class="bf-contact-btn" type="button" data-open-contact="true">联系我</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 全局联系气泡的最小桩：下面验证「下方按钮转发 click 能打开它」。 -->
+  <div id="bubble-stub">
+    <div id="panel-stub" hidden>联系面板</div>
+    <button type="button" data-contact-bubble aria-controls="panel-stub" aria-expanded="false">联系我</button>
+  </div>
+
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+      var stage = document.querySelector('[data-shop-stage]');
+      var fade = document.querySelector('[data-fade-bottom]');
+      var section = document.querySelector('[data-below-fold]');
+      var inner = document.querySelector('[data-below-fold-container]');
+      if (!stage || !fade || !section || !inner) {
+        rec(false, 'fixture nodes present', 'stage/fade/section/inner missing');
+        document.getElementById('results').textContent = '\n' + out.join('\n');
+        document.title = 'CONTRACT_FAIL';
+        return;
+      }
+      rec(true, 'fixture nodes present');
+
+      // 1) 首屏：整宽 100dvh（夹具里被压到 180px，所以只断言宽度整宽 + 无 max-width）。
+      var ss = getComputedStyle(stage);
+      rec(Math.abs(stage.getBoundingClientRect().width - window.innerWidth) <= 1,
+          'first screen is full viewport width', stage.getBoundingClientRect().width.toFixed(1) + ' / ' + window.innerWidth);
+      rec(ss.maxWidth === 'none', 'first screen has no max-width', ss.maxWidth);
+
+      // 2) 下方容器严格 44rem = 704px，居中，px-4 = 16px。
+      var is = getComputedStyle(inner);
+      rec(Math.abs(parseFloat(is.maxWidth) - 704) < 1,
+          'below-fold container max-width = 44rem/704px', is.maxWidth);
+      rec(Math.abs(parseFloat(is.paddingLeft) - 16) < 1 && Math.abs(parseFloat(is.paddingRight) - 16) < 1,
+          'below-fold container px-4 = 16px', is.paddingLeft + ' / ' + is.paddingRight);
+      var ir = inner.getBoundingClientRect();
+      // 居中要按布局视口算：window.innerWidth 含滚动条宽度，clientWidth 不含。
+      var layoutWidth = document.documentElement.clientWidth;
+      rec(Math.abs((ir.left + ir.right) / 2 - layoutWidth / 2) < 1,
+          'below-fold container is centered', 'center=' + ((ir.left + ir.right) / 2).toFixed(1) + ' / layout=' + layoutWidth);
+
+      // 3) 接缝：场景底部渐隐到 --background，内容区同底色（同一个 rgb(255,255,255)）。
+      var fs = getComputedStyle(fade);
+      rec(fs.backgroundImage.indexOf('rgb(255, 255, 255)') !== -1,
+          'scene bottom fades to --background', fs.backgroundImage.slice(0, 110));
+      var secs = getComputedStyle(section);
+      rec(secs.backgroundColor === 'rgb(255, 255, 255)',
+          'content area starts on the same --background', secs.backgroundColor);
+
+      // 4) 没有第三种页面宽度：外层 section 自己不再设 max-width。
+      rec(secs.maxWidth === 'none', 'no third container width on section', secs.maxWidth);
+      rec(document.querySelectorAll('[data-below-fold-container]').length === 1,
+          'exactly one below-fold container');
+
+      // 5) 四入口是真实链接。
+      var entries = section.querySelectorAll('[data-below-entry]');
+      rec(entries.length === 4, 'four entry links', entries.length + ' found');
+      var hrefs = ['/post', '/thoughts', '/book', '/profile'];
+      hrefs.forEach(function (h) {
+        var found = false;
+        Array.prototype.forEach.call(entries, function (a) { if (a.getAttribute('href') === h) found = true; });
+        rec(found, 'entry link ' + h);
+      });
+
+      // 6) 五件展品：标题与描述分别是 block 元素（分行），数量恰好五。
+      var rows = section.querySelectorAll('[data-below-exhibit]');
+      rec(rows.length === 5, 'exactly five exhibit rows', rows.length + ' found');
+      var nm = section.querySelectorAll('.bf-ex-item__nm');
+      var tl = section.querySelectorAll('.bf-ex-item__tl');
+      rec(nm.length === 5 && tl.length === 5, 'title + description ×5', nm.length + '/' + tl.length);
+      var blocks = true, minFont = Infinity;
+      Array.prototype.forEach.call(section.querySelectorAll('*'), function (el) {
+        if (el.childElementCount === 0 && el.textContent.trim()) {
+          minFont = Math.min(minFont, parseFloat(getComputedStyle(el).fontSize));
+        }
+      });
+      Array.prototype.forEach.call(nm, function (el) { blocks = blocks && getComputedStyle(el).display === 'block'; });
+      Array.prototype.forEach.call(tl, function (el) { blocks = blocks && getComputedStyle(el).display === 'block'; });
+      rec(blocks, 'title and description are separate block lines');
+      rec(minFont >= 13, 'no text below caption 13px', 'min=' + minFont.toFixed(1) + 'px');
+
+      // 7) 唯一放行的场景色：入口卡片 --shop-warm/8%（ADR-0003）。
+      var entryBg = getComputedStyle(section.querySelector('.bf-entry')).backgroundColor;
+      rec(entryBg === 'rgba(255, 214, 165, 0.08)', 'only ADR-0003 tint on DOM card', entryBg);
+
+      // 8) 联系条 + 按钮转发 click 打开全局气泡面板。
+      var txt = section.querySelector('.bf-foot-contact').textContent;
+      rec(txt.indexOf('在找远程全职 / 兼职 / 按项目合作') !== -1,
+          'contact strip states availability');
+      rec(txt.indexOf('价格面议 · 直接联系最快') !== -1,
+          'contact strip states price + direct contact');
+      var cbtn = section.querySelector('[data-open-contact]');
+      rec(!!cbtn && cbtn.textContent.trim() === '联系我', 'contact button labelled 联系我');
+      var stubBubble = document.querySelector('[data-contact-bubble]');
+      var stubPanel = document.getElementById('panel-stub');
+      stubBubble.addEventListener('click', function () {
+        stubPanel.hidden = !stubPanel.hidden;
+        stubBubble.setAttribute('aria-expanded', String(!stubPanel.hidden));
+      });
+      // 与 BelowFold.tsx 的 openContact 同一行机制：转发 click 给全局气泡。
+      cbtn.addEventListener('click', function () { stubBubble.click(); });
+      cbtn.click();
+      rec(stubPanel.hidden === false && stubBubble.getAttribute('aria-expanded') === 'true',
+          'contact button opens the global bubble panel');
+      rec(document.querySelectorAll('form').length === 0, 'no form anywhere');
+
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; })
+        ? 'CONTRACT_FAIL' : 'CONTRACT_PASS';
+    })();
+  </script>
+</body>
+</html>

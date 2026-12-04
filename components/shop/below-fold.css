@@ -1,0 +1,221 @@
+/* ============================================================
+   首屏下方 DOM 内容区 · 接缝（ticket 05）
+   ------------------------------------------------------------
+   视觉决策 1:1 移植自 docs/mockups/05-首屏下方DOM区.html + mockup.css
+   （已人工校验的确认稿），只去掉标注 / 图例 / 舞台尾巴。
+
+   两条纪律：
+   · ADR-0002：首屏整宽 100dvh，这里立刻回到唯一的站点内容宽度 44rem + px-4，
+     不引入第三种容器宽度；内页继续用 components/layout.tsx，本文件不影响它们。
+   · ADR-0003：场景色只允许在入口卡片的 --shop-warm/8% 这一处跨进 DOM，
+     其余一律语义 token；深色主题由 globals.css 的三元组自动切换。
+   字号只用站点 type scale，最小 caption = 0.8125rem = 13px。
+   ============================================================ */
+
+/* 外层只负责把底色接到场景渐隐的终点（--background），不设宽度。 */
+.below-fold {
+  background-color: rgb(var(--background));
+}
+
+/* 唯一的内容容器：44rem = tailwind maxWidth.content，px-4 = 1rem。 */
+.below-fold__inner {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 1rem 4.5rem;
+}
+
+/* ---------- lead ---------- */
+.below-fold .bf-lead {
+  padding: 0.625rem 0 2.25rem;
+}
+.below-fold .bf-lead h1 {
+  margin: 0;
+  font-size: 2.25rem; /* title-1 */
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.below-fold .bf-lead p {
+  margin: 0.625rem 0 0;
+  font-size: 1.0625rem; /* body */
+  line-height: 1.8;
+  color: rgb(var(--muted));
+}
+
+/* ---------- 四个 导航物件 的 DOM 复刻：真实链接 ---------- */
+.below-fold .bf-entries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2.875rem;
+}
+.below-fold .bf-entry {
+  display: block;
+  padding: 0.9375rem 0.9375rem 1rem;
+  border-radius: 3px;
+  /* ADR-0003 唯一放行：场景色 --shop-warm 8%，仅在首页 DOM 卡片上。 */
+  background-color: rgb(var(--shop-warm) / 0.08);
+  border: 1px solid rgb(var(--rule) / 0.14);
+  box-shadow: 0 1px 0 rgb(var(--background) / 0.7) inset;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.below-fold .bf-entry:hover {
+  border-color: rgb(var(--link) / 0.5);
+  transform: translateY(-2px);
+}
+.below-fold .bf-entry__t {
+  display: block;
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.below-fold .bf-entry__d {
+  display: block;
+  margin-top: 0.3125rem;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+}
+
+/* ---------- 五件 展品 的可读清单 ---------- */
+.below-fold .bf-sec-h {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem; /* caption：不出现 13px 以下的文字 */
+  line-height: 1.4;
+  letter-spacing: 0.15em;
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.below-fold .bf-ex-list {
+  margin-bottom: 3rem;
+}
+.below-fold .bf-ex-list__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.below-fold .bf-ex-item {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.9375rem 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--rule) / 0.1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.below-fold .bf-ex-list__items > li:last-child .bf-ex-item {
+  border-bottom: 1px solid rgb(var(--rule) / 0.1);
+}
+.below-fold .bf-ex-item:hover .bf-ex-item__nm {
+  color: rgb(var(--link));
+}
+.below-fold .bf-ex-item__n {
+  flex: none;
+  width: 1.625rem;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+.below-fold .bf-ex-item__main {
+  flex: 1;
+  min-width: 0;
+}
+/* 标题与描述分行：两个独立的 block 元素，不是一行里靠空格硬拼。 */
+.below-fold .bf-ex-item__nm {
+  display: block;
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+  overflow-wrap: anywhere;
+}
+.below-fold .bf-ex-item__tl {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+.below-fold .bf-ex-item__go {
+  flex: none;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--link));
+}
+
+/* ---------- 联系条 ---------- */
+.below-fold .bf-foot-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: 4px;
+  background-color: rgb(var(--surface));
+  border: 1px solid rgb(var(--rule) / 0.12);
+}
+.below-fold .bf-foot-contact__txt {
+  flex: 1;
+  min-width: 12rem;
+}
+.below-fold .bf-foot-contact__txt strong,
+.below-fold .bf-foot-contact__txt span {
+  display: block;
+}
+.below-fold .bf-foot-contact__txt strong {
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.below-fold .bf-foot-contact__txt span {
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+.below-fold .bf-contact-btn {
+  flex: none;
+  height: 2.5rem;
+  padding: 0 1.125rem;
+  border-radius: 4px;
+  border: 1px solid rgb(var(--link));
+  background-color: rgb(var(--link));
+  color: rgb(var(--background));
+  font-size: 0.9375rem; /* meta */
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 键盘可达：焦点环沿用全站 --link 规则，这里只补按钮/行内元素的偏移。 */
+.below-fold .bf-entry:focus-visible,
+.below-fold .bf-ex-item:focus-visible,
+.below-fold .bf-contact-btn:focus-visible {
+  outline: 2px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+
+/* 移动端：入口从四列退成两列；容器宽度始终是同一个 44rem，不新增第三种宽度。 */
+@media (max-width: 640px) {
+  .below-fold .bf-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .below-fold .bf-lead h1 {
+    font-size: 1.625rem; /* title-2 */
+  }
+}
