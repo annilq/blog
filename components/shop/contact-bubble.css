@@ -1,0 +1,241 @@
+/* ============================================================
+   联系气泡 / 联系面板（ticket 04）
+   ------------------------------------------------------------
+   视觉目标：docs/mockups/04-联系面板.html（已人工校验）。
+   只移植视觉决策，不移植标注 / 图例 / 场景结构。
+
+   边界（ADR-0003 + GLOSSARY.md）：
+   · 只用语义 token（background / surface / surface-muted /
+     foreground / muted / rule / link），绝不用 shop-* 场景色。
+   · 字号只取站点 type scale，最小 caption = 0.8125rem = 13px。
+   · 完全静止：没有 animation / transition，没有弹跳、呼吸、角标、自动展开。
+   ============================================================ */
+
+/* 外层容器固定右下角；面板是它的子元素，展开只改面板，不动这里。 */
+.cb-root {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-sans, sans-serif);
+}
+
+/* 桌面 ~52px。纯 DOM，不依赖 WebGL，也没有任何动画类。 */
+.cb-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  background: linear-gradient(165deg, rgb(var(--surface)), rgb(var(--surface-muted)));
+  border: 1px solid rgb(var(--rule) / 0.28);
+  box-shadow: 0 1px 0 rgb(var(--background) / 0.9) inset,
+              0 8px 22px -10px rgb(var(--foreground) / 0.22);
+  color: rgb(var(--link));
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-bubble:hover { border-color: rgb(var(--link) / 0.55); }
+.cb-bubble svg { width: 19px; height: 19px; flex: none; }
+
+/* 面板锚定在气泡正上方，right:0 与气泡右边缘对齐；气泡本身不移动。 */
+.cb-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: 380px;
+  max-width: calc(100vw - 40px);
+  background: rgb(var(--background));
+  border: 1px solid rgb(var(--rule) / 0.2);
+  border-radius: 5px;
+  box-shadow: 0 24px 56px -24px rgb(var(--foreground) / 0.3),
+              0 1px 0 rgb(var(--background) / 0.8) inset;
+  overflow: hidden;
+  text-align: left;
+  color: rgb(var(--foreground));
+}
+.cb-panel[hidden] { display: none; }
+
+.cb-head {
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid rgb(var(--rule) / 0.12);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(180deg, rgb(var(--surface-muted) / 0.34), transparent);
+}
+.cb-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgb(var(--link) / 0.09);
+  color: rgb(var(--link));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cb-icon svg { width: 19px; height: 19px; }
+.cb-titlewrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cb-title {
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  font-weight: 600;
+}
+.cb-sub {
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+  margin-top: 2px;
+}
+.cb-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid rgb(var(--rule) / 0.18);
+  background: transparent;
+  color: rgb(var(--muted));
+  cursor: pointer;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cb-close:hover { border-color: rgb(var(--link) / 0.5); color: rgb(var(--link)); }
+
+.cb-body { padding: 18px 22px 20px; }
+.cb-offer {
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: rgb(var(--surface-muted));
+  border: 1px solid rgb(var(--rule) / 0.1);
+  margin-bottom: 18px;
+}
+.cb-offer-label {
+  font-size: 0.8125rem; /* caption：不出现 12px 及以下的正文 */
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: rgb(var(--muted));
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.cb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cb-tag {
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  padding: 5px 10px;
+  border-radius: 2px;
+  background: rgb(var(--background));
+  color: rgb(var(--foreground));
+  border: 1px solid rgb(var(--rule) / 0.18);
+}
+.cb-price {
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--foreground));
+}
+.cb-price b { color: rgb(var(--link)); font-weight: 600; }
+.cb-blurb {
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.7;
+  color: rgb(var(--muted));
+  margin-top: 8px;
+}
+
+.cb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid rgb(var(--rule) / 0.1);
+}
+.cb-key {
+  flex: none;
+  width: 42px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+}
+.cb-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cb-acts { flex: none; display: flex; gap: 6px; }
+.cb-copy {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 3px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgb(var(--rule) / 0.22);
+  background: rgb(var(--surface));
+  color: rgb(var(--foreground));
+}
+.cb-copy:hover { border-color: rgb(var(--link) / 0.5); color: rgb(var(--link)); }
+.cb-mail {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 3px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 30px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  background: rgb(var(--link));
+  border: 1px solid rgb(var(--link));
+  color: rgb(var(--background));
+}
+.cb-foot {
+  padding: 12px 22px 14px;
+  border-top: 1px solid rgb(var(--rule) / 0.1);
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.7;
+  color: rgb(var(--muted));
+}
+
+/* 键盘焦点：沿用站点 --link 焦点色，确保焦点可见。 */
+.cb-bubble:focus-visible,
+.cb-close:focus-visible,
+.cb-copy:focus-visible,
+.cb-mail:focus-visible {
+  outline: 2px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+
+/* 移动端：气泡 50px 并避让安全区；面板保持锚定在气泡上方，不遮挡气泡。 */
+@media (max-width: 640px) {
+  .cb-root {
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .cb-bubble {
+    height: 50px;
+    padding: 0 18px;
+    border-radius: 25px;
+    font-size: 0.8125rem; /* caption */
+  }
+  .cb-panel {
+    width: calc(100vw - 28px);
+    max-width: none;
+  }
+  .cb-close { width: 40px; height: 40px; }
+  .cb-copy, .cb-mail { height: 40px; line-height: 38px; }
+}

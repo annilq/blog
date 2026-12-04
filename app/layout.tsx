@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 import ClientContext from "@/components/ClientContext";
 import SiteFooter from "@/components/SiteFooter";
+import ContactBubble from "@/components/shop/ContactBubble";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ const RootLayout: React.FC<RootLayoutProps> = ({ children }) => (
     <body className="h-full markdown-body">
       <ClientContext>
         {children}
+        <ContactBubble />
         <SiteFooter />
       </ClientContext>
     </body>
