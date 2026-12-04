@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>店铺首页 · 结构确认图（索引）</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body class="index-body">
+<div class="index-wrap">
+
+  <h1>店铺首页 · 结构确认图</h1>
+  <p class="sub">用途是确认信息架构与交互形态；结构和尺寸是真的，视觉已按设计系统细化。</p>
+
+  <div class="index-note">
+    <b>怎么用</b>：点任意一张看大图，或直接打开对应的 <code>.html</code> 源文件——所有尺寸都是真的（100dvh、44rem、50px 触控目标），改窗口大小能看到它怎么折。<br>
+    <b>图里的标注框和图例仅用于这次确认</b>，实施时全部删除。
+  </div>
+
+  <div class="index-grid">
+
+    <a class="index-card" href="01-首屏构图.html">
+      <div class="thumb"><img src="01-首屏构图.png" alt="首屏构图"></div>
+      <div class="body">
+        <div class="num">01</div>
+        <div class="ttl">首屏构图（浅色）</div>
+        <div class="desc">100dvh 固定机位，真透视房间。五件展品立在台面上，带黄铜支架与接触阴影。</div>
+      </div>
+    </a>
+
+    <a class="index-card" href="02-深色模式.html">
+      <div class="thumb"><img src="02-深色模式.png" alt="深色模式"></div>
+      <div class="body">
+        <div class="num">02</div>
+        <div class="ttl">深色模式（打烊后的店）</div>
+        <div class="desc">换灯光不换模型：环境光压暗、暖光更亮、橱窗成为主光源。纸牌与铜件保持可读。</div>
+      </div>
+    </a>
+
+    <a class="index-card" href="03-展品Modal.html">
+      <div class="thumb"><img src="03-展品Modal.png" alt="展品 Modal"></div>
+      <div class="body">
+        <div class="num">03</div>
+        <div class="ttl">展品 Modal（五段结构）</div>
+        <div class="desc">右侧滑入，场景暂停渲染并压暗。五段固定，五个展品长得一样。</div>
+      </div>
+    </a>
+
+    <a class="index-card" href="04-联系面板.html">
+      <div class="thumb"><img src="04-联系面板.png" alt="联系面板"></div>
+      <div class="body">
+        <div class="num">04</div>
+        <div class="ttl">联系面板</div>
+        <div class="desc">全站唯一联系入口，纯 DOM 不依赖 WebGL。服务包 + 价格口径 + 复制联系方式。</div>
+      </div>
+    </a>
+
+    <a class="index-card" href="05-首屏下方DOM区.html">
+      <div class="thumb"><img src="05-首屏下方DOM区.png" alt="首屏下方 DOM 区"></div>
+      <div class="body">
+        <div class="num">05</div>
+        <div class="ttl">首屏下方 DOM 内容区</div>
+        <div class="desc">可达性与 SEO 的补偿层：四个入口 + 五件展品 + 联系方式，回到 44rem。</div>
+      </div>
+    </a>
+
+    <a class="index-card" href="06-移动端.html">
+      <div class="thumb"><img src="06-移动端.png" alt="移动端"></div>
+      <div class="body">
+        <div class="num">06 / 07</div>
+        <div class="ttl">移动端（含 Modal）</div>
+        <div class="desc">375px。触屏无 hover，展品退化为双列货架，Modal 改为底部 sheet。</div>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="index-foot">
+    完整设计规格见 <a href="../shop-design.md">docs/shop-design.md</a>；
+    三条不可逆决策见 <a href="../adr/0001-首页改为3D店铺.md">ADR-0001</a>、
+    <a href="../adr/0002-全屏画布与44rem纪律.md">ADR-0002</a>、
+    <a href="../adr/0003-场景色token破例.md">ADR-0003</a>。
+  </div>
+
+</div>
+</body>
+</html>

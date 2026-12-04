@@ -1,0 +1,95 @@
+/* ============================================================
+   3D 店铺首屏 · 覆盖层与加载骨架（ticket 08）
+   ------------------------------------------------------------
+   只负责分层与可见性，不定义任何场景色（ADR-0003）：
+   · DOM 首屏节点永远留在树里，只有 WebGL 就绪才把它的视觉淡出；
+   · 覆盖层 pointer-events:none，点击穿透到保留下来的 DOM 控件；
+   · 骨架块只用语义 token --skeleton，不碰 shop-* 场景色。
+   ============================================================ */
+
+.shop-stage__dom {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.45s ease;
+}
+
+/* WebGL 真正 onCreated 之后由 ShopStage 加上这个类；DOM 节点不卸载。 */
+.shop-stage--3d-ready .shop-stage__dom {
+  opacity: 0;
+}
+
+.shop-3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.shop-3d-layer > div[role="img"] {
+  position: absolute;
+  inset: 0;
+}
+
+.shop-3d-layer canvas {
+  display: block;
+}
+
+.shop-3d-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity 0.4s ease;
+}
+
+.shop-3d-skeleton[data-ready="true"] {
+  opacity: 0;
+}
+
+.shop-3d-skeleton__clerk,
+.shop-3d-skeleton__counter,
+.shop-3d-skeleton__exhibits i {
+  position: absolute;
+  background: rgb(var(--skeleton));
+  border-radius: 3px;
+}
+
+.shop-3d-skeleton__clerk {
+  left: 34%;
+  top: 27%;
+  width: 10%;
+  height: 24%;
+  border-radius: 42% 42% 8px 8px;
+  opacity: 0.72;
+}
+
+.shop-3d-skeleton__counter {
+  left: 12%;
+  right: 12%;
+  top: 62%;
+  height: 20%;
+  opacity: 0.8;
+}
+
+.shop-3d-skeleton__exhibits {
+  position: absolute;
+  left: 40%;
+  right: 8%;
+  top: 56%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.shop-3d-skeleton__exhibits i {
+  position: relative;
+  width: 7%;
+  height: 9%;
+  opacity: 0.56;
+}
+
+/* ---------- 店员手势镜像（ticket 09） ----------
+   只承载 data-clerk-* 状态供降级断言，不渲染文字、按钮、链接或联系动作；
+   店员的手势动画本体在 Clerk3D.tsx 的 three.js 变换里，这里不碰场景色。
+   移动端入场一次性招手仍由 DOM Clerk.tsx + shop-mobile.css 负责，不在此重复。 */
+.clerk-3d-mirror {
+  display: none;
+}

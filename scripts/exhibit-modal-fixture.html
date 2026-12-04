@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh" data-joy-color-scheme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>exhibit modal harness</title>
+  <!-- 与线上同一份契约 / 场景 / 面板样式：file:// 直读，不经过 Next 构建 -->
+  <link rel="stylesheet" href="../app/shop-contract.css">
+  <link rel="stylesheet" href="../app/shop-stage.css">
+  <link rel="stylesheet" href="../components/shop/exhibit-modal.css">
+  <!-- --background 等语义 token 定义在 app/globals.css（fixture 不经过 Tailwind 构建），等值补一份 -->
+  <style>
+    :root {
+      --background: 255 255 255; --surface: 251 252 254; --surface-muted: 240 244 248;
+      --foreground: 23 26 28; --muted: 85 94 104; --rule: 99 107 116; --link: 11 107 203;
+    }
+    html, body { margin: 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- 结构镜像 ShopStage 的五件展品 + ExhibitModal 的五段结构 -->
+  <div class="shop-stage" id="stage" data-shop-stage="true">
+    <button type="button" class="exhibit" data-exhibit="card-market-nextjs" style="left:42%"><span class="exhibit__card">01</span></button>
+    <button type="button" class="exhibit" data-exhibit="card-market" style="left:54%"><span class="exhibit__card">02</span></button>
+    <button type="button" class="exhibit" data-exhibit="openedu" style="left:66%"><span class="exhibit__card">03</span></button>
+    <button type="button" class="exhibit" data-exhibit="basketball-highlights" style="left:78%"><span class="exhibit__card">04</span></button>
+    <button type="button" class="exhibit" data-exhibit="chat-ollama" style="left:90%"><span class="exhibit__card">05</span></button>
+  </div>
+
+  <div class="ex-modal" id="modal" data-exhibit-modal="true" hidden>
+    <div class="ex-modal__scrim" id="scrim" data-ex-modal-backdrop aria-hidden="true"></div>
+    <div class="ex-modal__panel" role="dialog" aria-modal="true" ref="panel">
+      <!-- ① 一句话定位：head 内的 idx + 标题 + tagline -->
+      <section class="ex-modal__head" data-section="positioning" aria-label="① 一句话定位">
+        <div class="ex-modal__idx num" id="idx">01 / 05</div>
+        <div class="ex-modal__ttl">
+          <div class="ex-modal__overline">① 一句话定位</div>
+          <h2 class="ex-modal__title" id="title">card-market-nextjs</h2>
+          <p class="ex-modal__tagline" id="tagline">同一业务的第二套栈</p>
+        </div>
+        <button type="button" class="ex-modal__close" id="close-head" data-exit="close-head" aria-label="关闭展品详情">✕</button>
+      </section>
+
+      <div class="ex-modal__body">
+        <section class="ex-modal__sec" data-section="story" aria-label="② 应用场景">
+          <h3>② 应用场景</h3>
+          <div class="ex-modal__story" id="story"><p>同一业务的第二套技术栈实现。</p></div>
+        </section>
+
+        <section class="ex-modal__sec" data-section="stack" aria-label="③ 技术栈分组">
+          <h3>③ 技术栈 · 分组</h3>
+          <div class="ex-modal__group" data-stack-group="前端"><div class="ex-modal__gt">前端</div><div class="ex-modal__chips"><span class="ex-modal__chip">Next.js 16</span><span class="ex-modal__chip">React</span></div></div>
+          <div class="ex-modal__group" data-stack-group="后端"><div class="ex-modal__gt">后端</div><div class="ex-modal__chips"><span class="ex-modal__chip">PostgreSQL 17</span></div></div>
+          <div class="ex-modal__group" data-stack-group="基础设施"><div class="ex-modal__gt">基础设施</div><div class="ex-modal__chips"><span class="ex-modal__chip">Docker</span><span class="ex-modal__chip">Sentry</span></div></div>
+        </section>
+
+        <section class="ex-modal__sec" data-section="shots" aria-label="④ 截图">
+          <h3>④ 截图 · 横滑</h3>
+          <div class="ex-modal__shots" id="shots" data-shots-scroll="true">
+            <figure class="ex-modal__shot"><span>截图 1 · 待补</span></figure>
+            <figure class="ex-modal__shot"><span>截图 2 · 待补</span></figure>
+            <figure class="ex-modal__shot"><span>截图 3 · 待补</span></figure>
+          </div>
+        </section>
+
+        <section class="ex-modal__sec" data-section="exit" aria-label="⑤ 出口">
+          <h3>⑤ 出口</h3>
+          <div class="ex-modal__actions">
+            <a class="ex-modal__btn ex-modal__btn--primary" data-exit="demo" href="https://example.com/demo">线上 demo</a>
+            <a class="ex-modal__btn" data-exit="github" href="https://github.com/example">GitHub</a>
+            <button type="button" class="ex-modal__btn" id="close-exit" data-exit="close">关闭</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+      var stage = document.getElementById('stage');
+      var modal = document.getElementById('modal');
+      var panel = modal.querySelector('.ex-modal__panel');
+      var closeHead = document.getElementById('close-head');
+      var scrim = document.getElementById('scrim');
+      var btns = Array.prototype.slice.call(document.querySelectorAll('[data-exhibit]'));
+      var origin = null;
+
+      // 镜像真实组件的开合行为：打开 → 场景 paused + 焦点进面板；关闭 → 焦点回原展品。
+      function open(id, btn) {
+        origin = btn || null;
+        modal.setAttribute('data-exhibit-id', id);
+        modal.hidden = false;
+        stage.setAttribute('data-scene-paused', 'true');
+        stage.classList.add('shop-stage--paused');
+        closeHead.focus();
+      }
+      function close() {
+        modal.hidden = true;
+        modal.removeAttribute('data-exhibit-id');
+        stage.removeAttribute('data-scene-paused');
+        stage.classList.remove('shop-stage--paused');
+        if (origin && typeof origin.focus === 'function') origin.focus();
+      }
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () { open(b.getAttribute('data-exhibit'), b); });
+      });
+      closeHead.addEventListener('click', close);
+      document.getElementById('close-exit').addEventListener('click', close);
+      scrim.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) {
+        if (modal.hidden) return;
+        if (e.key === 'Escape') { close(); return; }
+        if (e.key !== 'Tab') return;
+        var items = Array.prototype.slice.call(panel.querySelectorAll('a[href], button:not([disabled])'))
+          .filter(function (el) { return el.getClientRects().length > 0; });
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+
+      // ---- 结构：五段固定、段序一致 ----
+      var secs = Array.prototype.slice.call(panel.querySelectorAll('[data-section]'));
+      var got = secs.map(function (s) { return s.getAttribute('data-section'); }).join(' > ');
+      var want = 'positioning > story > stack > shots > exit';
+      rec(secs.length === 5, '恰好五段结构', String(secs.length));
+      rec(got === want, '五段顺序固定', got);
+
+      // ---- 技术栈分组 ----
+      var groups = Array.prototype.slice.call(panel.querySelectorAll('[data-stack-group]'));
+      var glabels = groups.map(function (g) { return g.getAttribute('data-stack-group'); }).join(',');
+      rec(groups.length === 3, '技术栈分三组', glabels || '(none)');
+      rec(glabels === '前端,后端,基础设施', '分组顺序 前端/后端/基础设施', glabels);
+
+      // ---- 截图横滑容器（先打开，隐藏态没有可测几何） ----
+      btns[0].click();
+      var shots = document.getElementById('shots');
+      var shotsStyle = getComputedStyle(shots);
+      rec(shotsStyle.overflowX === 'auto', '截图容器 overflow-x:auto', shotsStyle.overflowX);
+      rec(shots.children.length >= 1 && shots.children.length <= 3,
+          '截图 1–3 张', String(shots.children.length));
+      rec(shots.scrollWidth > shots.clientWidth,
+          '截图容器确实可横滑', shots.scrollWidth + ' > ' + shots.clientWidth);
+
+      // ---- 几何 / 排版 ----
+      var ps = getComputedStyle(panel);
+      var expectW = Math.min(600, window.innerWidth * 0.92);
+      rec(Math.abs(parseFloat(ps.width) - expectW) < 2, '面板宽 min(600px, 92vw)', ps.width);
+      rec(ps.position === 'fixed' && ps.right === '0px', '桌面端右侧滑入锚定', ps.position + ' / right:' + ps.right);
+      rec(getComputedStyle(document.getElementById('title')).fontSize === '21px',
+          '标题用 title-3 (21px)', getComputedStyle(document.getElementById('title')).fontSize);
+      rec(getComputedStyle(document.getElementById('story')).fontSize === '17px',
+          '正文用 body (17px)', getComputedStyle(document.getElementById('story')).fontSize);
+      rec(getComputedStyle(document.querySelector('.ex-modal__chip')).fontSize === '13px',
+          'chip/label 用 caption (13px)', getComputedStyle(document.querySelector('.ex-modal__chip')).fontSize);
+      rec(getComputedStyle(document.getElementById('idx')).fontVariantNumeric.indexOf('tabular') >= 0,
+          '编号等宽数字', getComputedStyle(document.getElementById('idx')).fontVariantNumeric);
+      rec(ps.backgroundColor === 'rgb(255, 255, 255)',
+          '面板只用语义背景 token', ps.backgroundColor);
+      close();
+
+      // ---- 三条关闭路径 + 焦点回到原展品 ----
+      var ids = ['card-market-nextjs', 'card-market', 'openedu', 'basketball-highlights', 'chat-ollama'];
+      var clickOk = true;
+      ids.forEach(function (id, i) {
+        btns[i].click();
+        var opened = !modal.hidden && modal.getAttribute('data-exhibit-id') === id
+          && stage.getAttribute('data-scene-paused') === 'true'
+          && stage.classList.contains('shop-stage--paused');
+        close();
+        var returned = document.activeElement === btns[i];
+        if (!opened || !returned) clickOk = false;
+      });
+      rec(clickOk, '点击 5 件展品逐一开合 / 场景 paused / 焦点回归');
+
+      btns[0].click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      rec(modal.hidden && document.activeElement === btns[0], 'Escape 关闭 + 焦点回归');
+
+      btns[1].click();
+      closeHead.click();
+      rec(modal.hidden && document.activeElement === btns[1], '关闭按钮关闭 + 焦点回归');
+
+      btns[2].click();
+      scrim.click();
+      rec(modal.hidden && document.activeElement === btns[2], '点遮罩关闭 + 焦点回归');
+
+      // ---- 焦点陷阱 / 可见焦点环 ----
+      btns[3].click();
+      var items = Array.prototype.slice.call(panel.querySelectorAll('a[href], button:not([disabled])'))
+        .filter(function (el) { return el.getClientRects().length > 0; });
+      var first = items[0], last = items[items.length - 1];
+      last.focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      rec(document.activeElement === first, 'Tab 在面板内循环（末 → 首）');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+      rec(document.activeElement === last, 'Shift+Tab 在面板内循环（首 → 末）');
+      close();
+
+      btns[4].click();
+      closeHead.focus();
+      var ring = getComputedStyle(closeHead);
+      rec(ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2,
+          '可见焦点环', ring.outlineWidth + ' ' + ring.outlineStyle);
+      close();
+
+      // ---- 无表单 / 术语纪律（用码点拼装，避免夹具自身源码命中禁用词） ----
+      rec(document.querySelectorAll('form').length === 0, '面板内没有表单');
+      var forbidden = String.fromCharCode(21830, 21697);
+      rec(document.body.textContent.indexOf(forbidden) < 0, '无禁用术语');
+
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; })
+        ? 'EXHIBIT_MODAL_FAIL' : 'EXHIBIT_MODAL_PASS';
+    })();
+  </script>
+</body>
+</html>

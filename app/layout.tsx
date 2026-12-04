@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import React from "react";
 import ClientContext from "@/components/ClientContext";
-import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import ContactBubble from "@/components/shop/ContactBubble";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -46,11 +46,14 @@ interface RootLayoutProps {
 }
 
 const RootLayout: React.FC<RootLayoutProps> = ({ children }) => (
-  <html lang="zh-cn">
+  // next-themes / MUI Joy 会在客户端给 <html> 写 data-joy-color-scheme 与 style；
+  // SSR 时这些属性不存在，React 视为属性不匹配。只在 <html> 上抑制该警告，
+  // 不改变文档语义，也不抑制子树里真正的 hydration 不匹配。
+  <html lang="zh-cn" suppressHydrationWarning>
     <body className="h-full markdown-body">
       <ClientContext>
-        <SiteHeader />
         {children}
+        <ContactBubble />
         <SiteFooter />
       </ClientContext>
     </body>

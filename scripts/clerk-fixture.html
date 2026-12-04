@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>clerk state-machine harness · ticket 09</title>
+  <!-- 直接 import 运行时用的同一个纯状态机；确定性、可重放，不引入测试框架 -->
+</head>
+<body>
+  <pre id="results">HARNESS_NOT_RUN</pre>
+  <script type="module">
+    import {
+      GESTURES, EXPRESSIONS, CLERK_TIMING,
+      clerkTransition, createClerkState,
+    } from "../components/shop/clerk-state.mjs";
+
+    const out = [];
+    const rec = (ok, name, detail) =>
+      out.push((ok ? "PASS " : "FAIL ") + name + (detail ? " :: " + detail : ""));
+    const T = (prev, event, now) => clerkTransition(prev, event, now);
+    const max = CLERK_TIMING.maxLook;
+
+    // ---- 1. 契约形状 / 纯度 ----
+    rec(
+      GESTURES.length === 4 && ["idle", "look", "point", "wave"].every((g) => GESTURES.includes(g)),
+      "exactly four gestures: idle/look/point/wave",
+      GESTURES.join(",")
+    );
+    rec(
+      EXPRESSIONS.length === 3 && ["calm", "smile", "blink"].every((e) => EXPRESSIONS.includes(e)),
+      "exactly three expressions: calm/smile/blink",
+      EXPRESSIONS.join(",")
+    );
+    rec(typeof clerkTransition === "function", "pure transition exported");
+    const pristine = createClerkState();
+    const snapshot = JSON.stringify(pristine);
+    const first = T(pristine, { type: "HOVER_EXHIBIT", index: 2 }, 1000);
+    rec(JSON.stringify(pristine) === snapshot && first !== pristine, "transition does not mutate input");
+
+    // ---- 2. 悬停展品 -> 指向 + 微笑，角度有上限 ----
+    let s = T(createClerkState(), { type: "HOVER_EXHIBIT", index: 4 }, 1000);
+    rec(
+      s.gesture === "point" && s.expression === "smile" && s.pointIndex === 4,
+      "hover exhibit -> point + smile",
+      `gesture=${s.gesture} expr=${s.expression} idx=${s.pointIndex}`
+    );
+    rec(Math.abs(s.lookX) <= max + 1e-9, "look angle capped", `lookX=${s.lookX}`);
+
+    // ---- 3. 悬停店员 -> 招手一次 + 注视，重复移动不重复招手 ----
+    s = T(createClerkState(), { type: "HOVER_CLERK", nx: 5, ny: -5 }, 2000);
+    rec(
+      s.waveCount === 1 && s.waving && s.expression === "smile",
+      "hover clerk -> one wave + smile",
+      `count=${s.waveCount} waving=${s.waving}`
+    );
+    rec(
+      Math.abs(s.lookX) <= max + 1e-9 && Math.abs(s.lookY) <= max / 2 + 1e-9,
+      "head follow capped",
+      `x=${s.lookX} y=${s.lookY}`
+    );
+    const again = T(s, { type: "HOVER_CLERK", nx: 0.5, ny: 0.2 }, 2100);
+    rec(again.waveCount === 1, "repeated hover does not re-wave", `count=${again.waveCount}`);
+    const settled = T(again, { type: "TICK" }, 2000 + CLERK_TIMING.waveDuration + 50);
+    rec(settled.gesture === "look", "after wave settles back to look", settled.gesture);
+
+    // ---- 4. 点击 -> 眨眼 + 微笑 + 轻点头 ----
+    s = T(createClerkState(), { type: "CLICK_CLERK" }, 3000);
+    rec(
+      s.expression === "blink" && s.blinkCount === 1 && s.nodding && s.nodCount === 1,
+      "click -> blink + nod",
+      `expr=${s.expression} blink=${s.blinkCount} nod=${s.nodCount}`
+    );
+    const afterBlink = T(s, { type: "TICK" }, 3000 + CLERK_TIMING.blinkDuration + 10);
+    rec(afterBlink.expression === "smile", "smile follows blink even without hover", afterBlink.expression);
+    const afterNod = T(afterBlink, { type: "TICK" }, 3000 + CLERK_TIMING.nodDuration + 10);
+    rec(!afterNod.nodding, "nod is transient", `nodding=${afterNod.nodding}`);
+
+    // ---- 5. 2 秒内三连点 -> 摊手一次，冷却防重复 ----
+    s = createClerkState();
+    s = T(s, { type: "CLICK_CLERK" }, 100);
+    s = T(s, { type: "CLICK_CLERK" }, 200);
+    s = T(s, { type: "CLICK_CLERK" }, 300);
+    rec(s.shrugCount === 1 && s.shrugging, "3 clicks in 2s -> shrug once", `count=${s.shrugCount}`);
+    for (const t of [400, 500, 600]) s = T(s, { type: "CLICK_CLERK" }, t);
+    rec(s.shrugCount === 1, "shrug cooldown prevents repeat-trigger", `count=${s.shrugCount}`);
+    s = T(s, { type: "TICK" }, 300 + CLERK_TIMING.shrugDuration + 10);
+    rec(!s.shrugging, "shrug is transient", `shrugging=${s.shrugging}`);
+
+    // ---- 6. 闲置 30s -> 招手一次 ----
+    s = T(createClerkState(), { type: "TICK" }, 1000);
+    s = T(s, { type: "TICK" }, 1000 + CLERK_TIMING.idleWaveMs - 1);
+    rec(s.waveCount === 0, "no wave before 30s idle", `count=${s.waveCount}`);
+    s = T(s, { type: "TICK" }, 1000 + CLERK_TIMING.idleWaveMs + 1);
+    rec(s.waveCount === 1 && s.waving, "idle 30s -> one wave", `count=${s.waveCount}`);
+    s = T(s, { type: "TICK" }, 1000 + CLERK_TIMING.idleWaveMs + 2000);
+    rec(s.waveCount === 1, "idle wave never repeats", `count=${s.waveCount}`);
+
+    // ---- 7. 眨眼节奏 4~8s ----
+    rec(
+      CLERK_TIMING.blinkMin === 4000 && CLERK_TIMING.blinkMax === 8000,
+      "blink cadence is 4-8s",
+      `${CLERK_TIMING.blinkMin}-${CLERK_TIMING.blinkMax}`
+    );
+    s = T(createClerkState(), { type: "BLINK" }, 5000);
+    rec(s.expression === "blink" && s.blinkCount === 1, "BLINK event -> blink", s.expression);
+
+    // ---- 8. reduced-motion -> 静态 ----
+    s = T(createClerkState(), { type: "SET_REDUCED", reduced: true }, 7000);
+    const frozen = JSON.stringify(s);
+    for (const [event, now] of [
+      [{ type: "HOVER_CLERK", nx: 1, ny: 1 }, 7100],
+      [{ type: "HOVER_EXHIBIT", index: 3 }, 7200],
+      [{ type: "CLICK_CLERK" }, 7300],
+      [{ type: "BLINK" }, 7400],
+      [{ type: "TICK" }, 30000],
+    ]) s = T(s, event, now);
+    rec(
+      JSON.stringify(s) === frozen &&
+        s.gesture === "idle" && s.expression === "calm" &&
+        s.blinkCount === 0 && s.waveCount === 0 && s.nodCount === 0,
+      "reduced motion -> fully static clerk",
+      `gesture=${s.gesture} expr=${s.expression} blink=${s.blinkCount} wave=${s.waveCount}`
+    );
+    s = T(s, { type: "SET_REDUCED", reduced: false }, 31000);
+    rec(s.reduced === false, "reduced can be switched off");
+
+    // ---- 9. 手势 / 表情零信息承载 ----
+    const infoKeys = Object.keys(createClerkState()).filter((k) =>
+      /text|label|title|href|url|message|speak|contact/i.test(k)
+    );
+    rec(infoKeys.length === 0, "no text/nav/contact fields in clerk state", infoKeys.join(","));
+
+    document.getElementById("results").textContent = out.join("\n");
+  </script>
+</body>
+</html>

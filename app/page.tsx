@@ -1,42 +1,53 @@
-/* Hallmark · macrostructure: Wayfinding Landing · tone: light/breezy · anchor hue: cool (link blue) */
+/* 店铺首屏 · 首页（ticket 02）
+ * ADR-0001/0002：首屏是整宽 100dvh 的场景，不再有 h1 + 描述的文档结构；
+ * DOM 内容区（工单 05）一旦开始就回到 44rem，此处不提前引入第三宽度。
+ * 场景本身 aria-hidden，SEO / 读屏补偿用 sr-only 清单给每个场景对象一个真实链接或按钮。 */
 import Link from "next/link";
-import Layout from "@/components/layout";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import ShopStage from "@/components/shop/ShopStage";
+import BelowFold from "@/components/shop/BelowFold";
+import { exhibits } from "@/lib/shop/exhibits";
+import { SHOP_NAV_DESTINATIONS } from "@/lib/shop/navigation";
+import "./shop-stage.css";
 
-// 首页此前直接渲染 profile.mdx（一份纯自我介绍），没有站点级 h1、也没有去处引导 ——
-// 访客落地看到的是一段 bio，而不知道「这站有什么、点哪进」。改为轻量导览式落地：
-// 站名作 h1 + 一句定位，下面三块 wayfinding 卡片分别指向文章/碎碎念/书籍；
-// 完整的自我介绍移到 /profile（导航新增「关于」入口），避免首页出现两个 h1。
-const waypoints = [
-  { href: "/post", title: "文章", desc: "按时间倒序的技术笔记：Web、RN、跨平台与工程化。" },
-  { href: "/thoughts", title: "碎碎念", desc: "还没成文的短句与随记，想到什么写什么。" },
-  { href: "/book", title: "书籍", desc: "在读与读完的书，及微信读书的划线笔记。" },
-];
-
-export default async function Home() {
+export default function Home() {
   return (
-    <Layout>
-      <header className="mb-10">
-        <h1 className="m-0">{SITE_NAME}</h1>
-        <p className="m-0 mt-2 text-meta text-muted">{SITE_DESCRIPTION}</p>
-      </header>
+    <>
+      <ShopStage />
 
-      <nav
-        aria-label="站内导览"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-      >
-        {waypoints.map((w) => (
-          <Link
-            key={w.href}
-            href={w.href}
-            className="group block bg-surface rounded-xl border border-rule/10 shadow-sm p-4 transition-colors hover:border-link/40"
-          >
-            <div className="font-semibold text-title-4">{w.title}</div>
-            <p className="m-0 mt-1 text-meta text-muted">{w.desc}</p>
-          </Link>
-        ))}
+      {/* 工单 05：紧接 100dvh 舞台的下方 DOM 区，立刻回到唯一的 44rem 宽度。
+          舞台底部的渐隐与此处的 --background 接成同一页。 */}
+      <BelowFold />
+
+      {/* 可达性 / SEO 补偿：舞台是纯视觉，这里给出等价的真实控件。
+          工单 03 会把 data-open-exhibit 接成展品面板，工单 05 会给一份可见副本。 */}
+      <nav className="sr-only" aria-label="店铺场景可达入口" data-shop-a11y="true">
+        <h2>店铺场景可达入口</h2>
+        <ul>
+          {SHOP_NAV_DESTINATIONS.map((nav) => (
+            <li key={nav.kind}>
+              <Link data-a11y-href={nav.href} href={nav.href}>
+                {nav.label}
+              </Link>
+            </li>
+          ))}
+          {exhibits.map((exhibit, index) => (
+            <li key={exhibit.id}>
+              <button
+                type="button"
+                data-open-exhibit={exhibit.id}
+                aria-label={`打开展品 ${index + 1} ${exhibit.name} 的详情`}
+              >
+                展品 {String(index + 1).padStart(2, "0")} {exhibit.name}：{exhibit.tagline}
+              </button>
+            </li>
+          ))}
+          <li>
+            店员：站在柜台后的角色，只用手势与表情回应，不承载站内导航或联系动作。
+          </li>
+          <li>技能板：能力汇总，不是展品、不出售、不标价。</li>
+        </ul>
       </nav>
-    </Layout>
+    </>
   );
 }
 

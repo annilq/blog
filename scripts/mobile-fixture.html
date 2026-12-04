@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh" data-joy-color-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobile 375px harness</title>
+<!-- 与线上同一份样式表；file:// 直读，不经过 Next 构建 -->
+<link rel="stylesheet" href="../app/shop-contract.css">
+<link rel="stylesheet" href="../app/shop-stage.css">
+<link rel="stylesheet" href="../app/shop-mobile.css">
+<link rel="stylesheet" href="../components/shop/exhibit-modal.css">
+<link rel="stylesheet" href="../components/shop/contact-bubble.css">
+<link rel="stylesheet" href="../components/shop/below-fold.css">
+<style>
+  /* 语义 token 取自 app/globals.css 的 :root（fixture 不跑 Tailwind）。 */
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+    --background: 255 255 255; --surface: 251 252 254; --surface-muted: 240 244 248;
+    --foreground: 23 26 28; --muted: 85 94 104; --rule: 99 107 116; --link: 11 107 203;
+  }
+  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+
+  /*
+   * CLI Chrome 的 --window-size=375 会被夹到 ~500px，拿不到真 375px 视口。
+   * 因此这里用一个固定 375×800 的容器把几何钉死；媒体查询由 500px 视口触发
+   * （500 < 640，与真机一致），所有断言都量这个容器内的坐标。
+   * 只覆盖定位上下文：fixed 改成 absolute 锚到 375 容器，不改变被测样式本身。
+   */
+  .device {
+    position: relative;
+    width: 375px;
+    height: 800px;
+    overflow: hidden;
+    background: rgb(var(--background));
+  }
+  .device .shop-stage { width: 375px; height: 800px; }
+  .device .cb-root,
+  .device .ex-modal,
+  .device .ex-modal__scrim,
+  .device .ex-modal__panel { position: absolute; }
+  /* 静态量几何：fixture 只测布局，不测入场动画（店员招手动画仍保留）。 */
+  .ex-modal, .ex-modal * { animation: none !important; transition: none !important; }
+</style>
+</head>
+<body>
+
+<div class="device" id="device">
+  <div class="shop-stage" id="stage" data-shop-stage="true" aria-hidden="true">
+    <svg class="shop-room" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="1440" height="560" fill="rgb(var(--wall-a))"/>
+      <rect y="560" width="1440" height="340" fill="rgb(var(--floor-a))"/>
+    </svg>
+    <div class="shop-grain"></div>
+    <div class="shop-light-layer"></div>
+    <div class="signboard">One Piece</div>
+    <div class="skillboard" data-skillboard="true">
+      <div class="skillboard__head"><h3>技能板 · 不单卖</h3></div>
+      <div class="shop-chips">
+        <span class="shop-chip">React</span><span class="shop-chip">React Native</span>
+        <span class="shop-chip">TypeScript</span><span class="shop-chip">Node</span>
+        <span class="shop-chip">Flutter</span><span class="shop-chip">Python</span>
+      </div>
+    </div>
+
+    <a href="/post" class="nav-obj shelf" data-nav-object="shelf">
+      <div class="shelf__row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="shelf__row"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="shelf__row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="nav-obj__label">书架 → 文章</span>
+    </a>
+    <a href="/thoughts" class="nav-obj notes" data-nav-object="notes">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+      <span class="nav-obj__label">便签墙 → 碎碎念</span>
+    </a>
+    <a href="/book" class="nav-obj books" data-nav-object="books">
+      <i></i><i></i><i></i><i></i><i></i>
+      <span class="nav-obj__label">书堆 → 书籍</span>
+    </a>
+
+    <div class="clerk" id="clerk" data-clerk="true">
+      <svg viewBox="0 0 320 460" focusable="false">
+        <ellipse cx="160" cy="452" rx="118" ry="14" fill="#000" opacity=".09"/>
+        <path d="M96 128 C92 58 120 26 160 26 C200 26 228 58 224 128 Z" fill="rgb(var(--hair-a))"/>
+        <rect x="140" y="176" width="40" height="46" fill="rgb(var(--skin-b))"/>
+        <path d="M160 204 C116 204 84 214 68 238 L46 460 H274 L252 238 C236 214 204 204 160 204 Z" fill="rgb(var(--garment-b))"/>
+        <path d="M126 226 C136 240 184 240 194 226 L206 460 H114 Z" fill="#f5efe4"/>
+        <!-- 招手的是左臂；工单 07 只给这组加一次性动画 -->
+        <g class="clerk__arm" data-clerk-arm="left">
+          <path d="M72 236 C56 250 48 300 46 372 L64 376 C70 310 78 268 90 250 Z" fill="rgb(var(--garment-b))"/>
+          <ellipse cx="56" cy="378" rx="15" ry="10" fill="rgb(var(--skin-b))"/>
+        </g>
+        <path d="M248 236 C264 250 272 300 274 372 L256 376 C250 310 242 268 230 250 Z" fill="rgb(var(--garment-b))"/>
+        <ellipse cx="264" cy="378" rx="15" ry="10" fill="rgb(var(--skin-b))"/>
+        <ellipse cx="160" cy="112" rx="61" ry="70" fill="rgb(var(--skin-b))"/>
+        <ellipse cx="138" cy="106" rx="7" ry="5" fill="#fff"/>
+        <circle cx="138" cy="106" r="4.2" fill="#3a2c24"/>
+        <ellipse cx="182" cy="106" rx="7" ry="5" fill="#fff"/>
+        <circle cx="182" cy="106" r="4.2" fill="#3a2c24"/>
+        <path d="M149 142 q11 8 22 0" stroke="#9b5b4a" stroke-width="2.2" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="counter" id="counter" data-counter="true">
+      <div class="counter__top"></div><div class="counter__face"></div>
+    </div>
+
+    <button type="button" class="exhibit" data-exhibit-id="card-market-nextjs" data-open-exhibit="card-market-nextjs" style="left:42%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card"><span class="exhibit__num">01</span><span class="exhibit__name">card-market-nextjs</span><span class="exhibit__tag">同业务第二套栈</span></span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="card-market" data-open-exhibit="card-market" style="left:54%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card"><span class="exhibit__num">02</span><span class="exhibit__name">card-market</span><span class="exhibit__tag">TanStack + Directus</span></span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="openedu" data-open-exhibit="openedu" style="left:66%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card"><span class="exhibit__num">03</span><span class="exhibit__name">娃娃日常学习</span><span class="exhibit__tag">Flutter + FastAPI</span></span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="basketball-highlights" data-open-exhibit="basketball-highlights" style="left:78%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card"><span class="exhibit__num">04</span><span class="exhibit__name">basketball</span><span class="exhibit__tag">Bun + CF Workers</span></span>
+      <span class="exhibit__stand"></span>
+    </button>
+    <button type="button" class="exhibit" data-exhibit-id="chat-ollama" data-open-exhibit="chat-ollama" style="left:90%">
+      <span class="exhibit__shadow"></span>
+      <span class="exhibit__card"><span class="exhibit__num">05</span><span class="exhibit__name">chat-ollama</span><span class="exhibit__tag">React Native + Ollama</span></span>
+      <span class="exhibit__stand"></span>
+      <span class="exhibit__star">★ 4</span>
+    </button>
+
+    <a href="/profile" class="badge" data-nav-object="badge">
+      <span class="badge__shadow"></span>
+      <span class="badge__card"><span class="badge__dot"></span><span class="badge__t">关于</span></span>
+    </a>
+    <div class="fade-bottom"></div>
+  </div>
+
+  <div class="cb-root" data-contact-bubble-root>
+    <div class="cb-panel" id="cb-panel" data-contact-panel role="dialog" hidden>
+      <div class="cb-head">
+        <span class="cb-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H7l-3 3V4z"/></svg></span>
+        <span class="cb-titlewrap"><span class="cb-title">联系我</span><span class="cb-sub">刘强 · 前端开发</span></span>
+        <button class="cb-close" type="button" aria-label="关闭联系面板">✕</button>
+      </div>
+      <div class="cb-body">
+        <div class="cb-offer"><div class="cb-offer-label">服务包</div><div class="cb-tags"><span class="cb-tag">远程全职</span></div><div class="cb-price">价格：<b>面议</b></div></div>
+        <div class="cb-row"><span class="cb-key">邮箱</span><span class="cb-value">anniliuq@gmail.com</span><span class="cb-acts"><button class="cb-copy" type="button">复制</button><a class="cb-mail" href="mailto:anniliuq@gmail.com">发邮件</a></span></div>
+        <div class="cb-row"><span class="cb-key">微信</span><span class="cb-value">annilq</span><span class="cb-acts"><button class="cb-copy" type="button">复制</button></span></div>
+      </div>
+      <div class="cb-foot">这里没有表单。</div>
+    </div>
+    <button class="cb-bubble" id="bubble" type="button" data-contact-bubble aria-controls="cb-panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>
+      联系我
+    </button>
+  </div>
+
+  <div class="ex-modal" id="modal" data-exhibit-modal="true" hidden>
+    <div class="ex-modal__scrim" id="scrim" data-ex-modal-backdrop aria-hidden="true"></div>
+    <div class="ex-modal__panel" id="panel" role="dialog" aria-modal="true">
+      <section class="ex-modal__head" data-section="positioning">
+        <div class="ex-modal__idx">01 / 05</div>
+        <div class="ex-modal__ttl"><div class="ex-modal__overline">① 一句话定位</div><h2 class="ex-modal__title">card-market-nextjs</h2><p class="ex-modal__tagline">同业务第二套栈</p></div>
+        <button type="button" class="ex-modal__close" id="sheet-close" data-exit="close-head" aria-label="关闭展品详情">✕</button>
+      </section>
+      <div class="ex-modal__body" id="sheet-body">
+        <section class="ex-modal__sec" data-section="story"><h3>② 应用场景</h3><div class="ex-modal__story"><p>一个卡牌交易平台，用同一份数据模型验证两套栈的开发效率差异。文字足够长，保证移动端底部 sheet 的内容确实需要滚动才能读到最后一段：远程全职、兼职、按项目合作，面议。</p><p>原作 card-market 用 TanStack Start 加 Directus；这一版把整套业务搬到 Payload CMS 3、Next.js 16 与 PostgreSQL 17，再补上容器化部署、错误追踪与端到端测试，用同一份数据模型逐项对照两套栈的开发效率、心智负担与运维成本。这里刻意多写几行，让 375×800 下 sheet 的正文出现真实的纵向滚动，从而可以断言最后一段仍然可达。</p></div></section>
+        <section class="ex-modal__sec" data-section="stack"><h3>③ 技术栈</h3><div class="ex-modal__group"><div class="ex-modal__chips"><span class="ex-modal__chip">Next.js 16</span><span class="ex-modal__chip">Payload 3</span><span class="ex-modal__chip">PostgreSQL 17</span></div></div></section>
+        <section class="ex-modal__sec" data-section="shots"><h3>④ 截图</h3><div class="ex-modal__shots" data-shots-scroll="true"><figure class="ex-modal__shot"><span>截图 1</span></figure><figure class="ex-modal__shot"><span>截图 2</span></figure><figure class="ex-modal__shot"><span>截图 3</span></figure></div></section>
+        <section class="ex-modal__sec" id="last-section" data-section="exit"><h3>⑤ 出口</h3><div class="ex-modal__actions"><a class="ex-modal__btn ex-modal__btn--primary" href="https://example.com">线上 demo</a><a class="ex-modal__btn" href="https://github.com/example">GitHub</a><button type="button" class="ex-modal__btn" id="sheet-close-exit" data-exit="close">关闭</button></div></section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 下方 44rem 内容区：只验证移动端两列折叠仍工作 -->
+<div class="below-fold" id="below">
+  <div class="below-fold__inner" id="below-inner">
+    <section class="bf-lead"><h1>做个东西，也做个靠谱的人</h1><p>下面是店铺里那些物件的文字副本。</p></section>
+    <nav class="bf-entries">
+      <a class="bf-entry" href="/post"><span class="bf-entry__t">文章</span><span class="bf-entry__d">书架</span></a>
+      <a class="bf-entry" href="/thoughts"><span class="bf-entry__t">碎碎念</span><span class="bf-entry__d">便签墙</span></a>
+      <a class="bf-entry" href="/book"><span class="bf-entry__t">书籍</span><span class="bf-entry__d">书堆</span></a>
+      <a class="bf-entry" href="/profile"><span class="bf-entry__t">关于</span><span class="bf-entry__d">柜台胸牌</span></a>
+    </nav>
+    <section class="bf-ex-list"><h2 class="bf-sec-h">五件展品</h2><ul class="bf-ex-list__items">
+      <li><button class="bf-ex-item" type="button"><span class="bf-ex-item__n">01</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">card-market-nextjs</span><span class="bf-ex-item__tl">同业务第二套栈</span></span></button></li>
+      <li><button class="bf-ex-item" type="button"><span class="bf-ex-item__n">02</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">card-market</span><span class="bf-ex-item__tl">TanStack + Directus</span></span></button></li>
+      <li><button class="bf-ex-item" type="button"><span class="bf-ex-item__n">03</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">娃娃日常学习</span><span class="bf-ex-item__tl">Flutter + FastAPI</span></span></button></li>
+      <li><button class="bf-ex-item" type="button"><span class="bf-ex-item__n">04</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">basketball</span><span class="bf-ex-item__tl">Bun + CF Workers</span></span></button></li>
+      <li><button class="bf-ex-item" type="button"><span class="bf-ex-item__n">05</span><span class="bf-ex-item__main"><span class="bf-ex-item__nm">chat-ollama</span><span class="bf-ex-item__tl">React Native + Ollama</span></span></button></li>
+    </ul></section>
+    <div class="bf-foot-contact"><div class="bf-foot-contact__txt"><strong>聊聊？</strong><span>远程全职 / 兼职 / 按项目合作</span></div><button class="bf-contact-btn" type="button">联系我</button></div>
+  </div>
+</div>
+
+<pre id="results">HARNESS_NOT_RUN</pre>
+
+<script>
+(function () {
+  var out = [];
+  function rec(ok, name, detail) {
+    out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+  }
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var device = $('#device'), stage = $('#stage'), counter = $('#counter');
+  var bubble = $('#bubble'), modal = $('#modal'), panel = $('#panel');
+  var body = $('#sheet-body'), clerk = $('#clerk');
+  var exhibits = $$('#stage .exhibit');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var box = function (el) { return el.getBoundingClientRect(); };
+  var cs = function (el) { return window.getComputedStyle(el); };
+  var num = function (v) { return parseFloat(v) || 0; };
+  var near = function (a, b, tol) { return Math.abs(a - b) <= (tol || 1); };
+  function overlaps(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+
+  /* 镜像 Clerk.tsx：入场招手一次；减弱动效时保持静态。 */
+  if (!reduce) {
+    clerk.classList.add('clerk--wave');
+    clerk.setAttribute('data-clerk-wave', 'done');
+  }
+
+  /* 镜像 ShopStage：点击展品打开同一个面板，证明触屏点击即可触发，无 hover 依赖。 */
+  exhibits.forEach(function (e) {
+    e.addEventListener('click', function () { modal.hidden = false; });
+  });
+
+  // 1. 柜台 47%
+  var counterTop = num(cs(counter).top);
+  rec(near(counterTop, 376, 2), '柜台位于首屏 47%', counterTop.toFixed(1) + 'px / 期望 376px');
+
+  // 2–5. 五件展品：数量、柜台下方、双列、可见
+  rec(exhibits.length === 5, '五件展品存在', 'count=' + exhibits.length);
+  var cRect = box(counter), bRect = box(bubble);
+  var exTops = exhibits.map(function (e) { return box(e).top.toFixed(1); });
+  var belowCounter = exhibits.every(function (e) { return box(e).top >= cRect.bottom - 2; });
+  rec(belowCounter, '五件展品在柜台下方', 'counter.bottom=' + cRect.bottom.toFixed(1) + ' tops=' + exTops.join(','));
+  var lefts = exhibits.slice(0, 4).map(function (e) { return Math.round(box(e).left); });
+  var distinct = lefts.filter(function (v, i) { return lefts.indexOf(v) === i; });
+  var fifth = box(exhibits[4]);
+  rec(distinct.length === 2 && fifth.width > 300,
+      '展品退化为双列货架（第五件跨两列）',
+      'lefts=' + lefts.join(',') + ' fifth.w=' + fifth.width.toFixed(1));
+  var inView = exhibits.every(function (e) {
+    var r = box(e); return r.top >= 0 && r.bottom <= 800;
+  });
+  rec(inView, '五件展品首屏内全部可见');
+
+  // 6. 完全避开气泡
+  var clashes = exhibits.filter(function (e) { return overlaps(box(e), bRect); }).length;
+  rec(clashes === 0, '展品不与被联系气泡遮挡', 'overlaps=' + clashes);
+
+  // 7. 气泡 50px + 安全区
+  var bBottomGap = 800 - bRect.bottom;
+  rec(bRect.height >= 50 && bBottomGap >= 13.5 && bBottomGap <= 16,
+      '气泡 50px 且避让安全区', 'h=' + bRect.height.toFixed(1) + ' gap=' + bBottomGap.toFixed(1));
+
+  // 8. 触控目标（可见、未禁用的可点区域）>= 50px
+  var targets = $$('#stage .nav-obj, #stage .badge, #stage .exhibit, #bubble, #sheet-close, .ex-modal__btn, .cb-close, .cb-copy, .cb-mail, .bf-contact-btn');
+  var small = [];
+  targets.forEach(function (el) {
+    if (el.disabled || el.closest('[hidden]')) return;
+    var r = box(el), s = cs(el);
+    if (!r.width || !r.height) return;
+    if (s.display === 'none' || s.visibility === 'hidden') return;
+    if (r.width < 50 || r.height < 50) {
+      small.push((el.className || el.tagName) + '=' + r.width.toFixed(0) + 'x' + r.height.toFixed(0));
+    }
+  });
+  rec(small.length === 0, '所有触控目标 >= 50px', small.join(' | ') || 'count=' + targets.length);
+
+  // 9. 无横向溢出
+  rec(stage.scrollWidth <= 376 && device.scrollWidth <= 376,
+      '375px 下无横向溢出', 'stage=' + stage.scrollWidth + ' device=' + device.scrollWidth);
+
+  // 10. 底部 sheet：8% 场景露出
+  modal.hidden = false;
+  var pRect = box(panel), pStyle = cs(panel);
+  rec(near(pRect.top, 64, 2) && near(pRect.left, 0, 1) && near(pRect.width, 375, 1),
+      '底部 sheet 顶部保留 8% 场景',
+      'top=' + pRect.top.toFixed(1) + ' left=' + pRect.left.toFixed(1) + ' w=' + pRect.width.toFixed(1));
+  rec(pStyle.borderTopLeftRadius !== '0px' && pStyle.overflow === 'hidden',
+      '底部 sheet 顶部圆角与裁切', 'radius=' + pStyle.borderTopLeftRadius);
+
+  // 11. sheet 内容可滚动到全部五段
+  var secs = $$('.ex-modal [data-section]').map(function (s) { return s.getAttribute('data-section'); });
+  var canScroll = body.scrollHeight > body.clientHeight + 20;
+  body.scrollTop = body.scrollHeight;
+  var last = $('#last-section'), lastRect = box(last), bodyRect = box(body);
+  var lastReachable = lastRect.top < bodyRect.bottom && lastRect.bottom > bodyRect.top;
+  rec(secs.length === 5 && canScroll && lastReachable,
+      'sheet 内容可滚动到全部五段',
+      'sections=' + secs.length + ' scroll=' + (body.scrollHeight - body.clientHeight) + ' last=' + lastReachable);
+
+  // 12. 出口按钮（含关闭）>= 40px
+  var exits = $$('#sheet-close, .ex-modal__btn');
+  var tinyExit = exits.filter(function (el) { return !el.disabled && box(el).height < 40; });
+  rec(tinyExit.length === 0, 'sheet 出口按钮 >= 40px', 'small=' + tinyExit.length);
+
+  // 13. 触屏无 hover 依赖：默认态可见、有真实行为、点击可打开
+  var defaultVisible = $$('#stage .nav-obj, #stage .exhibit, #bubble').every(function (el) {
+    var s = cs(el);
+    return s.opacity === '1' && s.visibility === 'visible' && s.display !== 'none' && s.pointerEvents !== 'none';
+  });
+  var linked = $$('#stage .nav-obj').every(function (el) { return !!el.getAttribute('href'); })
+    && exhibits.every(function (el) { return !!el.getAttribute('data-open-exhibit'); })
+    && bubble.hasAttribute('aria-controls');
+  modal.hidden = true;
+  exhibits[0].click();
+  var tapOpened = !modal.hidden;
+  modal.hidden = true;
+  rec(defaultVisible && linked && tapOpened,
+      '触屏无 hover 依赖（默认可见 + 点击可触发）',
+      'visible=' + defaultVisible + ' linked=' + linked + ' tap=' + tapOpened);
+
+  // 14. 店员入场招手一次 / 减弱动效保持静态
+  var armAnim = cs(clerk.querySelector('.clerk__arm')).animationName;
+  if (reduce) {
+    rec(!clerk.classList.contains('clerk--wave') && armAnim === 'none',
+        '减弱动效下店员保持静态', 'animation=' + armAnim);
+  } else {
+    rec(clerk.classList.contains('clerk--wave')
+        && clerk.getAttribute('data-clerk-wave') === 'done'
+        && armAnim.indexOf('clerk-wave') >= 0
+        && cs(clerk.querySelector('.clerk__arm')).animationIterationCount === '1',
+        '店员入场招手一次', 'animation=' + armAnim);
+  }
+
+  // 15. 下方 44rem 区仍折叠两列
+  var inner = $('#below-inner'), entries = $('.bf-entries');
+  var tracks = cs(entries).gridTemplateColumns.trim().split(/\s+/).length;
+  rec(near(num(cs(inner).maxWidth), 704, 1) && tracks === 2,
+      '下方 44rem 内容区仍为两列', 'maxWidth=' + cs(inner).maxWidth + ' tracks=' + tracks);
+
+  var pre = document.getElementById('results');
+  /* 前置换行：--dump-dom 会把 <pre> 起始标签和第一行拼在同一行。 */
+  pre.textContent = '\n' + out.join('\n') + '\n';
+})();
+</script>
+</body>
+</html>

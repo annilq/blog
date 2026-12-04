@@ -1,0 +1,300 @@
+/* ============================================================
+   展品 Modal · 五段结构（ticket 03）
+   ------------------------------------------------------------
+   视觉决策移植自 docs/mockups/03-展品Modal.html + mockup.css 第 10 节
+   （已人工校验），去掉编号 / 图例等标注层。
+   纪律：面板是 DOM UI，只用语义 token；场景色不进这里（ADR-0003）。
+   字号严格落在站点 type scale：title-3 / body / meta / caption（13px 地板）。
+   ============================================================ */
+
+/* ---------- 1. 遮罩 / 面板 ---------- */
+.ex-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* 高于联系气泡 z-40，低于任何系统层 */
+}
+
+.ex-modal__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  /* 静态压暗的帧：真实场景由宿主上的 data-scene-paused 冻结，这里只盖一层中性薄纱 */
+  background: rgb(var(--foreground) / 0.30);
+  backdrop-filter: blur(3px) saturate(0.85);
+  -webkit-backdrop-filter: blur(3px) saturate(0.85);
+}
+
+.ex-modal__panel {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(600px, 92vw);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgb(var(--background));
+  border-left: 1px solid rgb(var(--rule) / 0.16);
+  box-shadow: -28px 0 64px -28px rgb(var(--foreground) / 0.30);
+  animation: ex-modal-slide-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes ex-modal-slide-in {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+/* 可见焦点环：键盘用户始终看得到落点 */
+.ex-modal :focus-visible,
+.ex-modal :focus {
+  outline: 2px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+
+/* ---------- 2. ① 一句话定位（head：idx + 标题 + tagline） ---------- */
+.ex-modal__head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 32px 20px;
+  border-bottom: 1px solid rgb(var(--rule) / 0.12);
+  background: linear-gradient(180deg, rgb(var(--surface-muted) / 0.30), transparent);
+}
+.ex-modal__idx {
+  flex: none;
+  padding-top: 6px;
+  font-size: 0.8125rem;       /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: rgb(var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+.ex-modal__ttl { flex: 1; min-width: 0; }
+.ex-modal__overline {
+  font-size: 0.8125rem;       /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: rgb(var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+.ex-modal__title {
+  margin: 6px 0 0;
+  font-size: 1.3125rem;       /* title-3 */
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+  overflow-wrap: anywhere;
+}
+.ex-modal__tagline {
+  margin: 7px 0 0;
+  font-size: 0.9375rem;       /* meta */
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+.ex-modal__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid rgb(var(--rule) / 0.22);
+  background: rgb(var(--surface));
+  color: rgb(var(--muted));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+}
+.ex-modal__close:hover {
+  border-color: rgb(var(--link) / 0.5);
+  color: rgb(var(--link));
+}
+
+/* ---------- 3. ②③④⑤ 段体 ---------- */
+.ex-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 32px 30px;
+}
+.ex-modal__sec { margin-bottom: 26px; }
+.ex-modal__sec:last-child { margin-bottom: 0; }
+.ex-modal__sec > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  font-size: 0.8125rem;       /* caption 角色，over-line 用字重/字距区分 */
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgb(var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+.ex-modal__sec > h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--rule) / 0.14);
+}
+
+/* ② 应用场景 */
+.ex-modal__story {
+  font-size: 1.0625rem;       /* body */
+  line-height: 1.8;
+  color: rgb(var(--foreground));
+}
+.ex-modal__story p { margin: 0; }
+
+/* ③ 技术栈分组 */
+.ex-modal__group { margin-bottom: 16px; }
+.ex-modal__group:last-child { margin-bottom: 0; }
+.ex-modal__gt {
+  margin-bottom: 8px;
+  font-size: 0.8125rem;       /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: rgb(var(--muted));
+}
+.ex-modal__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ex-modal__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 3px;
+  font-size: 0.8125rem;       /* caption */
+  line-height: 1.5;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--rule) / 0.16);
+  color: rgb(var(--foreground));
+}
+.ex-modal__chip--empty {
+  background: rgb(var(--surface-muted));
+  color: rgb(var(--muted));
+}
+
+/* ④ 截图：横向滚动，面板高度不随张数增长 */
+.ex-modal__shots {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 10px;
+  scroll-snap-type: x proximity;
+}
+.ex-modal__shot {
+  position: relative;
+  flex: 0 0 280px;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  border-radius: 3px;
+  border: 1px solid rgb(var(--rule) / 0.16);
+  background: rgb(var(--surface-muted));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.ex-modal__shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(var(--rule) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--rule) / 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.ex-modal__shot > span {
+  position: relative;
+  font-size: 0.8125rem;       /* caption */
+  color: rgb(var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+.ex-modal__shot img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ⑤ 出口 */
+.ex-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ex-modal__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 4px;
+  font-size: 0.8125rem;       /* caption */
+  line-height: 1;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgb(var(--rule) / 0.24);
+  background: rgb(var(--surface));
+  color: rgb(var(--foreground));
+}
+.ex-modal__btn:hover:not([disabled]) { border-color: rgb(var(--link) / 0.5); }
+.ex-modal__btn--primary {
+  background: rgb(var(--link));
+  border-color: rgb(var(--link));
+  color: #fff;
+}
+.ex-modal__btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ex-modal__btn svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- 4. 宿主场景：打开时压暗 + 冻结成静态帧 ----------
+   ticket 10 复用同一个 data-scene-paused 把 canvas 切到 frameloop="demand"。 */
+.shop-stage[data-scene-paused="true"] {
+  filter: brightness(0.52) saturate(0.82);
+  pointer-events: none;
+}
+.shop-stage[data-scene-paused="true"] *,
+.shop-stage[data-scene-paused="true"] *::before,
+.shop-stage[data-scene-paused="true"] *::after {
+  animation-play-state: paused !important;
+  transition-duration: 0s !important;
+}
+
+/* ---------- 5. 移动端底部 sheet（spec story 39/40） ---------- */
+@media (max-width: 640px) {
+  .ex-modal__panel {
+    top: 8%;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+    animation-name: ex-sheet-rise-in;
+  }
+  @keyframes ex-sheet-rise-in {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  .ex-modal__head { padding: 14px 18px 13px; }
+  .ex-modal__body { padding: 16px 18px 24px; }
+  .ex-modal__shot { flex-basis: 220px; }
+  .ex-modal__btn { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-modal__panel { animation: none; }
+}

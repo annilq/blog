@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · 展品 Modal（五段结构）</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<!-- 背景：场景暂停渲染后的静态帧（压暗、去饱和） -->
+<div class="backdrop">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+    <defs>
+      <linearGradient id="bwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f3ea"/><stop offset="1" stop-color="#ece2d2"/></linearGradient>
+      <linearGradient id="bfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3d2ba"/><stop offset="1" stop-color="#d6bfa2"/></linearGradient>
+    </defs>
+    <rect width="1440" height="560" fill="url(#bwall)"/>
+    <rect y="560" width="1440" height="340" fill="url(#bfloor)"/>
+    <g stroke="#2a2521" stroke-opacity=".10"><line x1="720" y1="560" x2="0" y2="900"/><line x1="720" y1="560" x2="1440" y2="900"/></g>
+    <path d="M132 546 H1308" stroke="#2a2521" stroke-opacity=".16" stroke-width="2"/>
+    <!-- 店员剪影 -->
+    <path d="M352 540 V430 C352 392 372 378 404 378 C436 378 456 392 456 430 V540 Z" fill="#2b5b98" opacity=".72"/>
+    <circle cx="404" cy="336" r="46" fill="#e9c4a4" opacity=".85"/>
+    <path d="M360 328 C360 292 378 278 404 278 C430 278 448 292 448 328 C440 306 428 300 416 296 C398 310 376 312 360 328 Z" fill="#241c18"/>
+    <!-- 柜台 -->
+    <path d="M0 540 H1440 V600 H0 Z" fill="#c79a66"/>
+    <path d="M0 600 H1440 V712 H0 Z" fill="#b78a58"/>
+    <!-- 五件展品的剪影 -->
+    <g fill="#fffdf8" stroke="#b9ac97">
+      <rect x="528" y="432" width="150" height="108" rx="2"/>
+      <rect x="704" y="432" width="150" height="108" rx="2"/>
+      <rect x="880" y="432" width="150" height="108" rx="2"/>
+      <rect x="1056" y="432" width="150" height="108" rx="2"/>
+      <rect x="1232" y="432" width="150" height="108" rx="2"/>
+    </g>
+    <g stroke="#b98c4a" stroke-width="2"><line x1="603" y1="540" x2="603" y2="556"/><line x1="779" y1="540" x2="779" y2="556"/><line x1="955" y1="540" x2="955" y2="556"/><line x1="1131" y1="540" x2="1131" y2="556"/><line x1="1307" y1="540" x2="1307" y2="556"/></g>
+  </svg>
+</div>
+<div class="dim"></div>
+
+<!-- Modal：右侧滑入 -->
+<div class="modal">
+  <div class="m-head">
+    <div class="idx">01 / 05</div>
+    <div class="ttl">
+      <h2>koduckya · Payload 版</h2>
+      <div class="tagline">同一业务的第二套技术栈实现，用来对比开发效率与部署方案</div>
+    </div>
+    <button class="m-close" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="m-body">
+
+    <div class="sec">
+      <h3>② 应用场景</h3>
+      <div class="story">
+        <p>一个卡牌交易平台。原作 <strong>card-market</strong> 用 TanStack Start + Directus 实现；这一版把整套业务搬到 <strong>Payload CMS 3 + Next.js 16 + PostgreSQL 17</strong>，用同一份数据模型验证两套栈的开发效率差异。</p>
+        <p>后台与前台同源，中 / 日 / 英三语，卡牌名与编码走 <code>pg_trgm</code> GIN 索引做中文搜索。Docker 单机部署，配 Sentry 错误上报、Dozzle 日志与 Uptime Kuma 存活监控。</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>③ 技术栈 · 分组</h3>
+      <div class="stack-group">
+        <div class="gt">前端</div>
+        <div class="chips">
+          <span class="chip chip--lg">Next.js 16</span><span class="chip chip--lg">React</span>
+          <span class="chip chip--lg">TypeScript</span><span class="chip chip--lg">SCSS</span>
+          <span class="chip chip--lg">shadcn/ui</span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <div class="gt">后端</div>
+        <div class="chips">
+          <span class="chip chip--lg">Payload CMS 3</span><span class="chip chip--lg">REST API</span>
+          <span class="chip chip--lg">Lexical</span><span class="chip chip--lg">Server Actions</span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <div class="gt">基础设施</div>
+        <div class="chips">
+          <span class="chip chip--lg chip--neutral">PostgreSQL 17</span><span class="chip chip--lg chip--neutral">Docker</span>
+          <span class="chip chip--lg chip--neutral">pg_trgm</span><span class="chip chip--lg chip--neutral">Sentry</span>
+          <span class="chip chip--lg chip--neutral">Dozzle</span><span class="chip chip--lg chip--neutral">Uptime Kuma</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>④ 截图 · 横滑</h3>
+      <div class="shots">
+        <div class="shot"><span>前台 · 卡牌列表</span></div>
+        <div class="shot"><span>后台 · 集合编辑</span></div>
+        <div class="shot"><span>门店地图 · Leaflet</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>⑤ 出口</h3>
+      <div class="actions">
+        <a class="btn primary" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          线上 demo
+        </a>
+        <a class="btn" href="#">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+          GitHub
+        </a>
+        <button class="btn">关闭</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="anno" style="right:632px; top:64px">① 一句话定位</div>
+<div class="anno" style="right:632px; top:212px">② 应用场景</div>
+<div class="anno" style="right:632px; top:400px">③ 技术栈分组</div>
+<div class="anno" style="right:632px; top:650px">④ 截图可横滑</div>
+<div class="anno" style="right:632px; top:858px">⑤ 出口</div>
+
+<div class="legend" style="width:250px; top:20px; bottom:auto; left:20px; grid-template-columns:1fr">
+  <span class="ttl">03 · 展品 Modal</span>
+  <span>右侧滑入 · 宽 min(600px, 92vw)</span>
+  <span>五段固定，五个展品长得一样</span>
+  <span>Esc / 关闭按钮 / 点遮罩 · 三条关闭路径</span>
+  <span>打开时场景暂停渲染（frameloop=demand）</span>
+  <span>背景是模糊后的静态帧，不是实时 3D</span>
+</div>
+
+</body>
+</html>
