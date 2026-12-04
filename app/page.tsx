@@ -6,6 +6,7 @@ import Link from "next/link";
 import ShopStage from "@/components/shop/ShopStage";
 import BelowFold from "@/components/shop/BelowFold";
 import { exhibits } from "@/lib/shop/exhibits";
+import { SHOP_NAV_DESTINATIONS } from "@/lib/shop/navigation";
 import "./shop-stage.css";
 
 export default function Home() {
@@ -22,26 +23,13 @@ export default function Home() {
       <nav className="sr-only" aria-label="店铺场景可达入口" data-shop-a11y="true">
         <h2>店铺场景可达入口</h2>
         <ul>
-          <li>
-            <Link data-a11y-href="/post" href="/post">
-              书架 → 文章
-            </Link>
-          </li>
-          <li>
-            <Link data-a11y-href="/thoughts" href="/thoughts">
-              便签墙 → 碎碎念
-            </Link>
-          </li>
-          <li>
-            <Link data-a11y-href="/book" href="/book">
-              书堆 → 书籍
-            </Link>
-          </li>
-          <li>
-            <Link data-a11y-href="/profile" href="/profile">
-              柜台胸牌 → 关于
-            </Link>
-          </li>
+          {SHOP_NAV_DESTINATIONS.map((nav) => (
+            <li key={nav.kind}>
+              <Link data-a11y-href={nav.href} href={nav.href}>
+                {nav.label}
+              </Link>
+            </li>
+          ))}
           {exhibits.map((exhibit, index) => (
             <li key={exhibit.id}>
               <button

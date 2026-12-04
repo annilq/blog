@@ -39,7 +39,7 @@ export const exhibits: Exhibit[] = [
       infra: ["Docker", "Sentry", "Dozzle", "Uptime Kuma"],
     },
     screenshots: [],
-    repoUrl: "",
+    repoUrl: "https://github.com/annilq/card-market-nextjs",
     liveUrl: "https://card-market-nextjs.vercel.app",
   },
   {
@@ -53,7 +53,7 @@ export const exhibits: Exhibit[] = [
       backend: ["Directus 11"],
     },
     screenshots: [],
-    repoUrl: "",
+    repoUrl: "https://github.com/annilq/card-market",
   },
   {
     id: "openedu",
@@ -67,7 +67,7 @@ export const exhibits: Exhibit[] = [
       infra: ["Typst"],
     },
     screenshots: [],
-    repoUrl: "",
+    repoUrl: "https://github.com/annilq/openedu",
   },
   {
     id: "basketball-highlights",
@@ -81,7 +81,7 @@ export const exhibits: Exhibit[] = [
       infra: ["Cloudflare Workers"],
     },
     screenshots: [],
-    repoUrl: "",
+    repoUrl: "https://github.com/annilq/basketball-highlights",
   },
   {
     id: "chat-ollama",
@@ -94,7 +94,7 @@ export const exhibits: Exhibit[] = [
       backend: ["Ollama"],
     },
     screenshots: [],
-    repoUrl: "",
+    repoUrl: "https://github.com/annilq/chat-ollama",
     starCount: 4,
   },
 ];

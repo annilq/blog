@@ -249,6 +249,34 @@ const check = (cond, label, detail) => {
   check(desk.tlTop >= desk.nmBottom - 1, '下方展品标题与描述分行',
     { nmBottom: desk.nmBottom, tlTop: desk.tlTop });
   check(!/商品/.test(desk.bodyText), '页面文案无「商品」');
+
+  // 字号地板：真读计算样式，而不是 grep tailwind role key。
+  // 覆盖已知的四个 12/11px 落点，并兜底扫描舞台与下方内容区所有可见文本节点。
+  const shopFonts = JSON.parse(await evaluate(`(() => {
+    var bad = [];
+    var sels = ['.skillboard h3', '.exhibit__num', '.exhibit__tag', '.exhibit__star',
+                '.shop-chip', '.nav-obj__label', '.badge__t', '.bf-ex-item__nm', '.bf-ex-item__tl'];
+    sels.forEach(function (s) {
+      document.querySelectorAll(s).forEach(function (el) {
+        var px = parseFloat(getComputedStyle(el).fontSize);
+        if (!isNaN(px) && px < 13) bad.push(s + '=' + px);
+      });
+    });
+    document.querySelectorAll('[data-shop-stage] *, [data-below-fold] *').forEach(function (el) {
+      var hasText = Array.prototype.some.call(el.childNodes, function (n) {
+        return n.nodeType === 3 && !!n.textContent.trim();
+      });
+      if (!hasText || !el.getClientRects().length) return;
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var px = parseFloat(cs.fontSize);
+      if (!isNaN(px) && px < 13) {
+        bad.push((typeof el.className === 'string' && el.className ? el.className : el.tagName) + '=' + px);
+      }
+    });
+    return JSON.stringify({ bad: bad.slice(0, 12), total: bad.length });
+  })()`));
+  check(shopFonts.total === 0, '店铺可见正文计算字号 ≥ 13px', shopFonts.bad);
   const lightRatio = ratio(desk.color, desk.bg);
   check(lightRatio !== null && lightRatio >= 4.5, '浅色主题正文对比度 ≥ 4.5:1',
     { fg: desk.color, bg: desk.bg, ratio: lightRatio });

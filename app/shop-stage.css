@@ -196,7 +196,7 @@
 }
 .shop-stage .skillboard h3 {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
   letter-spacing: 0.15em;
   font-weight: 600;
@@ -570,7 +570,7 @@
 }
 .shop-stage .exhibit__num {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
   letter-spacing: 0.14em;
   color: var(--ink-soft);
@@ -596,7 +596,7 @@
 .shop-stage .exhibit__tag {
   display: block;
   margin-top: 2px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -643,7 +643,7 @@
   background: linear-gradient(160deg, var(--brass-hi), var(--brass));
   color: #2a2015;
   border: 1px solid rgb(0 0 0 / 0.16);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   font-weight: 700;
   letter-spacing: 0.04em;

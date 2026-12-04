@@ -9,11 +9,10 @@
  * 点击穿透到下方保留的 DOM 展品按钮与导航链接（可达性 / SEO 补偿仍在 DOM）。
  * 没有任何动画、呼吸、眨眼、挥手或推近：reduced-motion 直接落到这里。 */
 import { exhibits } from "@/lib/shop/exhibits";
+import { exhibitSlotPixel } from "@/lib/shop/scene";
 import { SITE_NAME } from "@/lib/site";
 import "../../app/shop-degrade.css";
 
-// 与 DOM 首屏 / Scene.tsx 的横向槽位保持一致（0.42 / 0.54 / 0.66 / 0.78 / 0.90）。
-const EXHIBIT_X = [470, 620, 770, 920, 1070];
 // 地板缝都指向同一个消失点；clipPath 把它们限制在地板梯形里。
 const VP_X = 720;
 const VP_Y = 430;
@@ -242,7 +241,7 @@ export default function StaticPoster() {
 
         {/* 五件展品：纸牌 + 黄铜支架 + 接触阴影；编号/名称/定位分行 */}
         {exhibits.map((exhibit, i) => (
-          <Placard key={exhibit.id} x={EXHIBIT_X[i]} index={i} name={exhibit.name} tagline={exhibit.tagline} />
+          <Placard key={exhibit.id} x={exhibitSlotPixel(i)} index={i} name={exhibit.name} tagline={exhibit.tagline} />
         ))}
 
         {/* 独立胸牌 → 关于：柜台左前方，不挂在店员身上 */}

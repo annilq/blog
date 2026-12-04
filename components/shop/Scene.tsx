@@ -18,6 +18,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { exhibits } from "@/lib/shop/exhibits";
+import { SHOP_NAV_DESTINATIONS, type ShopNavKind } from "@/lib/shop/navigation";
+import { EXHIBIT_SLOTS, SKILLBOARD_TITLE, SKILL_CHIPS } from "@/lib/shop/scene";
+import { probeWebGL } from "@/lib/shop/webgl";
+import { SITE_NAME } from "@/lib/site";
 import ShopSkeleton from "./ShopSkeleton";
 import Clerk3D, { ClerkMirror, useClerkController } from "./Clerk3D";
 import { openExhibitModal } from "./ExhibitModal";
@@ -35,21 +39,31 @@ type Tokens = {
  * 文案 / 链接。胸牌是柜台独立立牌，坐标与店员分离，绝不挂在店员身上。
  */
 type NavHit = {
-  id: "shelf" | "notes" | "books" | "badge";
+  id: ShopNavKind;
   name: string;
   dest: string;
   center: [number, number, number];
   radius: number;
 };
-const NAV_HITS: NavHit[] = [
-  { id: "shelf", name: "书架 → 文章", dest: "/post", center: [-5.4, 1.1, -3.8], radius: 1.15 },
-  { id: "notes", name: "便签墙 → 碎碎念", dest: "/thoughts", center: [5.2, 3.2, -5.87], radius: 0.95 },
-  { id: "books", name: "书堆 → 书籍", dest: "/book", center: [-2.25, 1.28, 1.0], radius: 0.45 },
-  { id: "badge", name: "柜台胸牌 → 关于", dest: "/profile", center: [-2.0, 1.35, 1.72], radius: 0.36 },
-];
 
-/** 展品槽位的世界 x：Placards 与命中模型共用，避免两处各写一份投影。 */
-const EXHIBIT_SLOTS = [0.42, 0.54, 0.66, 0.78, 0.9];
+/**
+ * 命中体只在这里存世界坐标与半径；去向和文案一律从 lib/shop/navigation.ts
+ * 的同一份记录派生，和 sr-only 清单 / DOM 舞台逐字一致。
+ */
+const NAV_HIT_GEOMETRY: Record<ShopNavKind, { center: [number, number, number]; radius: number }> = {
+  shelf: { center: [-5.4, 1.1, -3.8], radius: 1.15 },
+  notes: { center: [5.2, 3.2, -5.87], radius: 0.95 },
+  books: { center: [-2.25, 1.28, 1.0], radius: 0.45 },
+  badge: { center: [-2.0, 1.35, 1.72], radius: 0.36 },
+};
+const NAV_HITS: NavHit[] = SHOP_NAV_DESTINATIONS.map((nav) => ({
+  id: nav.kind,
+  name: nav.label,
+  dest: nav.href,
+  ...NAV_HIT_GEOMETRY[nav.kind],
+}));
+
+/** 展品槽位的世界 x：Placards 与命中模型共用，归一化值来自 lib/shop/scene.ts。 */
 const FOV = 42;
 function exhibitWorldX(index: number): number {
   const halfWidth = Math.tan((FOV * Math.PI) / 360) * 3.55 * 1.6;
@@ -158,12 +172,112 @@ function placardTexture(t: Tokens, index: number, name: string, tagline: string)
   return texture;
 }
 
-/** 房间：后墙 / 地面 / 侧墙 / 收敛的地板缝 / 技能板横带。 */
-function Room({ t }: { t: Tokens }) {
+/**
+ * 技能板贴图：确认稿里的「技能板 · 不单卖」软木横带 + 八张能力纸签。
+ * 文案来自 lib/shop/scene.ts，与 DOM 首屏逐字一致；颜色全部从 shop-* token
+ * 读取（契约没有 cork token，用木作 token 代替），深浅主题各取一套。
+ * 纸签用纸底深墨，因此在深浅两主题里都保持可读。
+ */
+function makeSkillboardTexture(t: Tokens): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1600;
+  canvas.height = 148;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  ctx.fillStyle = t.css("--shop-wood-face-lo");
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = t.css("--shop-shadow");
+  for (let x = 0; x < canvas.width; x += 8) ctx.fillRect(x, 0, 2, canvas.height);
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // 标题纸签
+  ctx.fillStyle = t.css("--shop-paper");
+  ctx.fillRect(16, 12, 248, 124);
+  ctx.strokeStyle = t.css("--shop-paper-edge");
+  ctx.lineWidth = 3;
+  ctx.strokeRect(16, 12, 248, 124);
+  ctx.fillStyle = t.css("--shop-ink");
+  ctx.font = "600 28px system-ui, sans-serif";
+  ctx.fillText(SKILLBOARD_TITLE, 140, 74, 232);
+
+  // 八张能力纸签：单行排开，fillText 的 maxWidth 让长名字压缩而不截断。
+  const chipW = 160;
+  const chipGap = 6;
+  SKILL_CHIPS.forEach((chip, i) => {
+    const x = 276 + i * (chipW + chipGap);
+    ctx.fillStyle = t.css("--shop-paper");
+    ctx.fillRect(x, 12, chipW, 124);
+    ctx.strokeStyle = t.css("--shop-paper-edge");
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, 12, chipW, 124);
+    ctx.fillStyle = t.css("--shop-ink");
+    ctx.font = "600 26px system-ui, sans-serif";
+    ctx.fillText(chip, x + chipW / 2, 74, chipW - 18);
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** 招牌贴图：站名来自 lib/site，木底与黄铜螺钉同样只用 shop-* token。 */
+function makeSignTexture(t: Tokens): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 192;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  const wood = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  wood.addColorStop(0, t.css("--shop-wood-top-hi"));
+  wood.addColorStop(0.48, t.css("--shop-wood-top"));
+  wood.addColorStop(1, t.css("--shop-wood-top-lo"));
+  ctx.fillStyle = wood;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = t.css("--shop-brass");
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+  // 两颗黄铜螺钉，对应 DOM 招牌的 ::before / ::after。
+  ctx.fillStyle = t.css("--shop-brass-hi");
+  [30, canvas.width - 30].forEach((x) => {
+    ctx.beginPath();
+    ctx.arc(x, canvas.height / 2, 9, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "600 76px Georgia, 'Songti SC', serif";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = t.css("--shop-shadow");
+  ctx.strokeText(SITE_NAME, canvas.width / 2, canvas.height / 2);
+  ctx.fillStyle = t.css("--shop-paper");
+  ctx.fillText(SITE_NAME, canvas.width / 2, canvas.height / 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** 房间：后墙 / 地面 / 侧墙 / 收敛的地板缝 / 技能板横带 / 招牌。 */
+function Room({
+  t,
+  skillTex,
+  signTex,
+}: {
+  t: Tokens;
+  skillTex: THREE.CanvasTexture;
+  signTex: THREE.CanvasTexture;
+}) {
   const vertical = [-6, -4, -2, 0, 2, 4, 6];
   const horizontal = [-4, -1, 2];
   const seams = t.color("--shop-shadow");
-  const paper = t.color("--shop-paper");
   return (
     <group>
       <mesh position={[0, 3.6, -6]}>
@@ -198,17 +312,22 @@ function Room({ t }: { t: Tokens }) {
         <planeGeometry args={[14, 5.6]} />
         <meshStandardMaterial color={t.color("--shop-side-r")} roughness={1} />
       </mesh>
-      {/* 技能板：后墙上沿横带 + 纸标签；只作汇总，不标价、不是展品 */}
+      {/* 技能板：后墙上沿横带 + 可读的能力纸签；只作汇总，不标价、不是展品。
+          DOM 首屏在 3D 就绪后会被 CSS 淡出，所以这一份必须留在 3D 场景里。 */}
       <mesh position={[0, 4.5, -5.93]}>
         <boxGeometry args={[8.4, 0.78, 0.08]} />
         <meshStandardMaterial color={t.color("--shop-wood-face-lo")} roughness={1} />
       </mesh>
-      {Array.from({ length: 8 }, (_, i) => (
-        <mesh key={i} position={[-3.55 + i, 4.5, -5.87]}>
-          <boxGeometry args={[0.72, 0.3, 0.02]} />
-          <meshStandardMaterial color={paper} roughness={1} />
-        </mesh>
-      ))}
+      <mesh position={[0, 4.5, -5.86]}>
+        <planeGeometry args={[8.2, 0.76]} />
+        <meshBasicMaterial map={skillTex} transparent />
+      </mesh>
+      {/* 招牌：DOM 招牌同样随首屏淡出，3D 里用木牌贴图补上站名。
+          放在技能板下方、店员上方的空白墙面，避免被相机上沿裁掉。 */}
+      <mesh position={[0, 3.42, -5.88]}>
+        <planeGeometry args={[3.4, 0.85]} />
+        <meshBasicMaterial map={signTex} transparent />
+      </mesh>
     </group>
   );
 }
@@ -490,7 +609,13 @@ function Invalidator({ tokens }: { tokens: Tokens }) {
   return null;
 }
 
-/** 3D 命中的隐形镜像：只暴露 data-*，没有文字 / 控件 / 导航，供 harness 断言。 */
+/**
+ * 3D 命中的隐形镜像：只暴露 data-*，没有文字 / 控件 / 导航，供 harness 断言。
+ * 稳定契约（harness seam / spec 的单一测试接缝决定）：data-3d-* 属性名与
+ * data-3d-nav / data-3d-exhibit 的 id 集合是回归断言的固定入口。它是无样式的
+ * 状态投影，不复制任何面板内容，也不新增可聚焦控件，因此不能搬到 dev-only
+ * 模块里——那会让唯一接缝在测试构建中消失。
+ */
 function HitMirror({
   hovered,
   activated,
@@ -564,6 +689,9 @@ export default function Scene({
 
   // ?hit=<steps> 确定性命中钩子：与 ShopStage 的 ?exhibit= 深链同一思路，
   // 让 headless Chrome 的 --dump-dom 能取到 3D 命中后的真实组件状态。
+  // 稳定契约（harness seam / spec 的单一测试接缝决定）：query key `hit` 与
+  // hover/exhibit/nav/close 步骤语法是 3D 命中回归的固定输入；只在 harness
+  // 模式下跳过真实跳转，普通访客路径完全不受影响。
   const harnessSpec = useMemo(
     () => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("hit")),
     []
@@ -603,8 +731,7 @@ export default function Scene({
   );
 
   useEffect(() => {
-    const probe = document.createElement("canvas");
-    setWebglOk(!!(probe.getContext("webgl2") || probe.getContext("webgl")));
+    setWebglOk(probeWebGL());
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduced(query.matches);
     sync();
@@ -669,6 +796,17 @@ export default function Scene({
   );
   useEffect(() => () => textures.forEach((texture) => texture.dispose()), [textures]);
 
+  // 技能板 / 招牌：DOM 首屏在 3D 就绪后会淡出，这两块只在场景里可见。
+  const skillTex = useMemo(() => makeSkillboardTexture(tokens), [tokens]);
+  const signTex = useMemo(() => makeSignTexture(tokens), [tokens]);
+  useEffect(
+    () => () => {
+      skillTex.dispose();
+      signTex.dispose();
+    },
+    [skillTex, signTex]
+  );
+
   return (
     <>
       <style>{SR_FOCUS_CSS}</style>
@@ -683,7 +821,7 @@ export default function Scene({
       {webglOk && (
         <div
           role="img"
-          aria-label="店铺场景：柜台上陈列五件展品，柜台后站着店员，墙上有技能板与四个导航物件"
+          aria-label="店铺场景：柜台上陈列五件展品，柜台后站着店员，墙上有招牌、技能板与四个导航物件"
         >
           {/* 店员手势镜像：只暴露 data-*，无文字 / 控件 / 导航 / 联系动作 */}
           <ClerkMirror state={clerkState} />
@@ -705,7 +843,7 @@ export default function Scene({
               intensity={dark ? 1.45 : 1.75}
               color={tokens.color(dark ? "--shop-warm" : "--shop-light")}
             />
-            <Room t={tokens} />
+            <Room t={tokens} skillTex={skillTex} signTex={signTex} />
             <Counter t={tokens} />
             <Clerk3D t={tokens} state={clerkState} />
             <NavObjects t={tokens} />
