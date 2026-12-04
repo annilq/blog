@@ -54,8 +54,10 @@ if [ ! -x "$CHROME" ]; then
 fi
 
 # Chrome 127+ 需显式允许 SwiftShader 才能在 headless 下拿到 WebGL；不禁用 GPU。
-CHROME_FLAGS=(--headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --enable-unsafe-swiftshader --allow-file-access-from-files --virtual-time-budget=9000 --window-size=1440,900)
-REDUCED_FLAGS=(--headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --enable-unsafe-swiftshader --allow-file-access-from-files --force-prefers-reduced-motion --virtual-time-budget=9000 --window-size=1440,900)
+# 3D 场景（canvas / role=img / ClerkMirror）在客户端 hydration 后才挂载；dev 模式
+# 加载 chunk 较慢，9s 虚拟时间不足以等到 webglOk，故放宽到 30s 避免 dump 抢跑。
+CHROME_FLAGS=(--headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --enable-unsafe-swiftshader --allow-file-access-from-files --virtual-time-budget=30000 --window-size=1440,900)
+REDUCED_FLAGS=(--headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --enable-unsafe-swiftshader --allow-file-access-from-files --force-prefers-reduced-motion --virtual-time-budget=30000 --window-size=1440,900)
 
 "${CHROME}" "${CHROME_FLAGS[@]}" --user-data-dir="$UDIR" --dump-dom "$URL" >"$DUMP" 2>/dev/null
 "${CHROME}" "${CHROME_FLAGS[@]}" --user-data-dir="$UDIR" --screenshot="$SHOT" "$URL" >/dev/null 2>&1
