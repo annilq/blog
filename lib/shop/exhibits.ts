@@ -3,7 +3,7 @@
  * id / 定位 / 关键事实全部来自 docs/shop-design.md:416-422（人工策展），
  * 不抓 GitHub API：24 个仓库里 19 个是空壳，抓回来只会得到噪音。
  * 最终文案由作者本人撰写；这里只固定已知事实与结构，供后续 Modal 工单消费。
- * 词表见 GLOSSARY.md：这是「展品」，不是「商品」。 */
+ * 词表见 GLOSSARY.md：这是「展品」，不另起称呼。 */
 
 export interface Exhibit {
   id: string;

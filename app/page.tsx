@@ -2,6 +2,7 @@
  * ADR-0001/0002：首屏是整宽 100dvh 的场景，不再有 h1 + 描述的文档结构；
  * DOM 内容区（工单 05）一旦开始就回到 44rem，此处不提前引入第三宽度。
  * 场景本身 aria-hidden，SEO / 读屏补偿用 sr-only 清单给每个场景对象一个真实链接或按钮。 */
+import Link from "next/link";
 import ShopStage from "@/components/shop/ShopStage";
 import BelowFold from "@/components/shop/BelowFold";
 import { exhibits } from "@/lib/shop/exhibits";
@@ -22,24 +23,24 @@ export default function Home() {
         <h2>店铺场景可达入口</h2>
         <ul>
           <li>
-            <a data-a11y-href="/post" href="/post">
+            <Link data-a11y-href="/post" href="/post">
               书架 → 文章
-            </a>
+            </Link>
           </li>
           <li>
-            <a data-a11y-href="/thoughts" href="/thoughts">
+            <Link data-a11y-href="/thoughts" href="/thoughts">
               便签墙 → 碎碎念
-            </a>
+            </Link>
           </li>
           <li>
-            <a data-a11y-href="/book" href="/book">
+            <Link data-a11y-href="/book" href="/book">
               书堆 → 书籍
-            </a>
+            </Link>
           </li>
           <li>
-            <a data-a11y-href="/profile" href="/profile">
+            <Link data-a11y-href="/profile" href="/profile">
               柜台胸牌 → 关于
-            </a>
+            </Link>
           </li>
           {exhibits.map((exhibit, index) => (
             <li key={exhibit.id}>

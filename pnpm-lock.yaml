@@ -302,6 +302,12 @@ importers:
       postcss:
         specifier: ^8
         version: 8.5.28
+      remark-parse:
+        specifier: 11.0.0
+        version: 11.0.0(supports-color@7.2.0)
+      remark-rehype:
+        specifier: 11.1.2
+        version: 11.1.2
       tailwindcss:
         specifier: ^3.3.0
         version: 3.4.19(tsx@4.23.15)

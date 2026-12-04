@@ -1,5 +1,5 @@
 // 服务包：联系面板的唯一数据源（docs/shop-design.md §7.2）。
-// 术语按 GLOSSARY.md：这是「服务包」，不是商品 / 报价单 / 套餐。
+// 术语按 GLOSSARY.md：这是「服务包」，不另起报价或套餐称呼。
 // 无表单、无 Lead 表、无价格流程 —— 价格口径只有「面议」。
 export interface Service {
   title: string;

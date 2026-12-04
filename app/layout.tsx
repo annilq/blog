@@ -46,7 +46,10 @@ interface RootLayoutProps {
 }
 
 const RootLayout: React.FC<RootLayoutProps> = ({ children }) => (
-  <html lang="zh-cn">
+  // next-themes / MUI Joy 会在客户端给 <html> 写 data-joy-color-scheme 与 style；
+  // SSR 时这些属性不存在，React 视为属性不匹配。只在 <html> 上抑制该警告，
+  // 不改变文档语义，也不抑制子树里真正的 hydration 不匹配。
+  <html lang="zh-cn" suppressHydrationWarning>
     <body className="h-full markdown-body">
       <ClientContext>
         {children}
