@@ -1,5 +1,6 @@
 {
   "extends": "next/core-web-vitals",
+  "ignorePatterns": ["**/*.d.mts"],
   "rules": {
     "react/no-unescaped-entities": 0
   }
