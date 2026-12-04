@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · 联系面板（气泡点开）</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<div class="backdrop">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+    <defs>
+      <linearGradient id="bwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f3ea"/><stop offset="1" stop-color="#ece2d2"/></linearGradient>
+      <linearGradient id="bfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3d2ba"/><stop offset="1" stop-color="#d6bfa2"/></linearGradient>
+    </defs>
+    <rect width="1440" height="560" fill="url(#bwall)"/>
+    <rect y="560" width="1440" height="340" fill="url(#bfloor)"/>
+    <g stroke="#2a2521" stroke-opacity=".10"><line x1="720" y1="560" x2="0" y2="900"/><line x1="720" y1="560" x2="1440" y2="900"/></g>
+    <path d="M132 546 H1308" stroke="#2a2521" stroke-opacity=".16" stroke-width="2"/>
+    <!-- 店员剪影 -->
+    <path d="M352 540 V430 C352 392 372 378 404 378 C436 378 456 392 456 430 V540 Z" fill="#2b5b98" opacity=".72"/>
+    <circle cx="404" cy="336" r="46" fill="#e9c4a4" opacity=".85"/>
+    <path d="M360 328 C360 292 378 278 404 278 C430 278 448 292 448 328 C440 306 428 300 416 296 C398 310 376 312 360 328 Z" fill="#241c18"/>
+    <!-- 柜台 -->
+    <path d="M0 540 H1440 V600 H0 Z" fill="#c79a66"/>
+    <path d="M0 600 H1440 V712 H0 Z" fill="#b78a58"/>
+    <!-- 五件展品的剪影 -->
+    <g fill="#fffdf8" stroke="#b9ac97">
+      <rect x="528" y="432" width="150" height="108" rx="2"/>
+      <rect x="704" y="432" width="150" height="108" rx="2"/>
+      <rect x="880" y="432" width="150" height="108" rx="2"/>
+      <rect x="1056" y="432" width="150" height="108" rx="2"/>
+      <rect x="1232" y="432" width="150" height="108" rx="2"/>
+    </g>
+    <g stroke="#b98c4a" stroke-width="2"><line x1="603" y1="540" x2="603" y2="556"/><line x1="779" y1="540" x2="779" y2="556"/><line x1="955" y1="540" x2="955" y2="556"/><line x1="1131" y1="540" x2="1131" y2="556"/><line x1="1307" y1="540" x2="1307" y2="556"/></g>
+  </svg>
+</div>
+<div class="dim"></div>
+
+<div class="panel">
+  <div class="p-head">
+    <div class="ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 4h16v12H7l-3 3V4z"/>
+      </svg>
+    </div>
+    <div class="tt">
+      <h2>联系我</h2>
+      <div class="sub">刘强 · 前端开发 · 南昌</div>
+    </div>
+    <button class="p-close" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="p-body">
+    <div class="offer">
+      <div class="lb">目前在找</div>
+      <div class="row">
+        <span class="tag">远程全职</span>
+        <span class="tag">兼职</span>
+        <span class="tag">按项目合作</span>
+      </div>
+      <div class="price">价格：<b>面议</b></div>
+      <div class="blurb">擅长 Web 前端，React / RN / Node，也做过 Flutter 与 Python 后端。</div>
+    </div>
+
+    <div class="contact-row">
+      <span class="k">邮箱</span>
+      <span class="v">anniliuq@gmail.com</span>
+      <span class="acts">
+        <button class="mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button>
+        <button class="mini primary">发邮件</button>
+      </span>
+    </div>
+
+    <div class="contact-row">
+      <span class="k">微信</span>
+      <span class="v">annilq</span>
+      <span class="acts">
+        <button class="mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="p-foot">点右下角气泡随时回来。这里没有表单，直接联系最快。</div>
+</div>
+
+<div class="bubble bubble--active">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+  </svg>
+  联系我
+</div>
+
+<div class="anno" style="right:420px; top:128px">服务包 · 唯一可谈的东西</div>
+<div class="anno" style="right:420px; top:388px">复制 / 发邮件</div>
+<div class="anno" style="right:420px; bottom:104px">气泡原位不变 · 只展开面板</div>
+
+<div class="legend" style="width:266px; top:20px; bottom:auto; left:20px; grid-template-columns:1fr">
+  <span class="ttl">04 · 联系面板</span>
+  <span>全站唯一联系入口，纯 DOM、不依赖 WebGL</span>
+  <span>从右下角气泡展开，气泡位置不动</span>
+  <span>面板：服务包 · 价格口径 · 邮箱 + 复制 · 微信</span>
+  <span>不建表单、不建 Lead 表</span>
+  <span>目的是让人联系你，不是管 CRM</span>
+</div>
+
+</body>
+</html>

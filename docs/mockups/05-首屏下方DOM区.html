@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · 首屏下方 DOM 内容区（可达性与 SEO 补偿）</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<div class="stage-tail">
+  <div class="counter"><div class="counter__top"></div><div class="counter__face"></div></div>
+  <div class="fade"></div>
+  <div class="seam-line" style="bottom:0"></div>
+  <div class="anno" style="position:absolute; left:16px; bottom:6px">↑ 3D 场景底部渐隐到此 · 下方从同色接上</div>
+</div>
+
+<div class="content">
+
+  <div class="lead">
+    <h1>One Piece</h1>
+    <p>刘强 · 前端开发。这里是我做过的项目，以及可以找我做的事。</p>
+  </div>
+
+  <div class="entries">
+    <a class="entry" href="/post"><div class="t">文章</div><div class="d">Web、RN、工程化</div></a>
+    <a class="entry" href="/thoughts"><div class="t">碎碎念</div><div class="d">还没成文的短句</div></a>
+    <a class="entry" href="/book"><div class="t">书籍</div><div class="d">在读与划线笔记</div></a>
+    <a class="entry" href="/profile"><div class="t">关于</div><div class="d">经历与联系方式</div></a>
+  </div>
+
+  <div class="ex-list">
+    <div class="sec-h">柜台上的五件展品</div>
+
+    <a class="ex-item" href="#">
+      <span class="n">01</span>
+      <span class="main">
+        <span class="nm">koduckya · Payload 版</span>
+        <span class="tl">同一业务的第二套技术栈实现 · Next.js 16 + Payload 3 + PostgreSQL 17</span>
+      </span>
+      <span class="go">查看 →</span>
+    </a>
+    <a class="ex-item" href="#">
+      <span class="n">02</span>
+      <span class="main">
+        <span class="nm">card-market</span>
+        <span class="tl">同一业务的原始实现 · TanStack Start + Directus 11</span>
+      </span>
+      <span class="go">查看 →</span>
+    </a>
+    <a class="ex-item" href="#">
+      <span class="n">03</span>
+      <span class="main">
+        <span class="nm">娃娃日常学习（OpenEdu）</span>
+        <span class="tl">中小学错题复习 · Flutter + FastAPI · 间隔重复 1/2/4/7/15 天</span>
+      </span>
+      <span class="go">查看 →</span>
+    </a>
+    <a class="ex-item" href="#">
+      <span class="n">04</span>
+      <span class="main">
+        <span class="nm">basketball-highlights</span>
+        <span class="tl">Bun + Cloudflare Workers + React 19 + Astro</span>
+      </span>
+      <span class="go">查看 →</span>
+    </a>
+    <a class="ex-item" href="#">
+      <span class="n">05</span>
+      <span class="main">
+        <span class="nm">chat-ollama</span>
+        <span class="tl">React Native + Ollama 客户端 · 唯一有 star 的原创项目</span>
+      </span>
+      <span class="go">查看 →</span>
+    </a>
+  </div>
+
+  <div class="foot-contact">
+    <div class="txt">
+      <b>在找远程全职 / 兼职 / 按项目合作</b>
+      <span>价格面议 · 直接联系最快</span>
+    </div>
+    <button class="btn">联系我</button>
+  </div>
+
+</div>
+
+</body>
+</html>
