@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { exhibits } from "@/lib/shop/exhibits";
 import ShopSkeleton from "./ShopSkeleton";
+import Clerk3D, { ClerkMirror, useClerkController } from "./Clerk3D";
 
 type Tokens = {
   dark: boolean;
@@ -180,62 +181,6 @@ function Counter({ t }: { t: Tokens }) {
   );
 }
 
-/** 店员：只露上半身、站在偏左的柜台后，低多边形但带五官与围裙褶。 */
-function Clerk({ t }: { t: Tokens }) {
-  const white = t.color("--shop-paper");
-  const iris = t.color("--shop-hair-b");
-  return (
-    <group position={[-1.1, 0, 0.3]}>
-      <mesh position={[0, 1.38, 0]}>
-        <boxGeometry args={[0.84, 0.88, 0.42]} />
-        <meshStandardMaterial color={t.color("--shop-garment-b")} roughness={0.92} />
-      </mesh>
-      <mesh position={[0, 1.28, 0.23]}>
-        <boxGeometry args={[0.6, 0.74, 0.03]} />
-        <meshStandardMaterial color={t.color("--shop-garment-a")} roughness={0.96} />
-      </mesh>
-      {[-0.22, 0.22].map((x) => (
-        <mesh key={x} position={[x, 1.45, 0.06]} rotation={[0, 0, x > 0 ? -0.24 : 0.24]}>
-          <boxGeometry args={[0.2, 0.62, 0.26]} />
-          <meshStandardMaterial color={t.color("--shop-garment-c")} roughness={0.92} />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.86, 0]}>
-        <cylinderGeometry args={[0.12, 0.14, 0.18, 8]} />
-        <meshStandardMaterial color={t.color("--shop-skin-b")} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 2.12, 0]}>
-        <sphereGeometry args={[0.27, 16, 12]} />
-        <meshStandardMaterial color={t.color("--shop-skin-a")} roughness={0.86} />
-      </mesh>
-      <mesh position={[0, 2.24, -0.02]}>
-        <sphereGeometry args={[0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-        <meshStandardMaterial color={t.color("--shop-hair-a")} roughness={0.9} />
-      </mesh>
-      {[-0.1, 0.1].map((x) => (
-        <group key={x} position={[x, 2.12, 0.25]}>
-          <mesh>
-            <sphereGeometry args={[0.046, 10, 8]} />
-            <meshStandardMaterial color={white} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0, 0.036]}>
-            <sphereGeometry args={[0.02, 8, 6]} />
-            <meshStandardMaterial color={iris} roughness={0.3} />
-          </mesh>
-          <mesh position={[0.007, 0.011, 0.05]}>
-            <sphereGeometry args={[0.006, 6, 4]} />
-            <meshBasicMaterial color={white} />
-          </mesh>
-        </group>
-      ))}
-      <mesh position={[0, 2.01, 0.265]}>
-        <boxGeometry args={[0.1, 0.012, 0.006]} />
-        <meshStandardMaterial color={t.color("--shop-skin-c")} roughness={0.8} />
-      </mesh>
-    </group>
-  );
-}
-
 /** 导航物件：书架 / 便签墙 / 书堆 / 独立胸牌。去向由 DOM 与 sr-only 清单承载。 */
 function NavObjects({ t }: { t: Tokens }) {
   const brass = t.color("--shop-brass");
@@ -397,6 +342,7 @@ export default function Scene({
   const [webglOk, setWebglOk] = useState(false);
   const [ready, setReady] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const { state: clerkState } = useClerkController(reduced);
 
   useEffect(() => {
     const probe = document.createElement("canvas");
@@ -425,6 +371,8 @@ export default function Scene({
           role="img"
           aria-label="店铺场景：柜台上陈列五件展品，柜台后站着店员，墙上有技能板与三个导航物件"
         >
+          {/* 店员手势镜像：只暴露 data-*，无文字 / 控件 / 导航 / 联系动作 */}
+          <ClerkMirror state={clerkState} />
           <Canvas
             dpr={[1, 1.5]}
             shadows={false}
@@ -445,7 +393,7 @@ export default function Scene({
             />
             <Room t={tokens} />
             <Counter t={tokens} />
-            <Clerk t={tokens} />
+            <Clerk3D t={tokens} state={clerkState} />
             <NavObjects t={tokens} />
             <Placards t={tokens} textures={textures} />
             <CameraRig focused={focused} reduced={reduced} />
