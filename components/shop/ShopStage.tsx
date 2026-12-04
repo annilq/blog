@@ -5,13 +5,18 @@
  *
  * 舞台整体 aria-hidden，真实可达入口由 app/page.tsx 的 sr-only 清单提供
  * （工单 05 会再补下方可见 DOM 区）。舞台内的链接与按钮 tabIndex=-1，
- * 避免键盘用户 Tab 进入看不见、读不到的重复控件。 */
+ * 避免键盘用户 Tab 进入看不见、读不到的重复控件。
+ *
+ * 展品面板由本组件持有状态，但通过 createPortal 挂到 body 之外，
+ * 因此不被舞台的 aria-hidden 吞掉；ticket 10 的 3D 命中复用同一个面板。 */
 "use client";
 
 import Link from "next/link";
-import { exhibits } from "@/lib/shop/exhibits";
+import { useCallback, useEffect, useState } from "react";
+import { exhibits, type Exhibit } from "@/lib/shop/exhibits";
 import { SITE_NAME } from "@/lib/site";
 import Clerk from "./Clerk";
+import ExhibitModal, { SHOP_OPEN_EXHIBIT_EVENT } from "./ExhibitModal";
 import RoomBackdrop from "./RoomBackdrop";
 
 const chips = [
@@ -28,118 +33,172 @@ const chips = [
 // 展品在台面上自左向右的摆位（与 01-首屏构图.html 一致）。
 const exhibitLefts = ["42%", "54%", "66%", "78%", "90%"];
 
+type ActiveExhibit = { exhibit: Exhibit; origin: HTMLElement | null };
+
 export default function ShopStage() {
+  const [active, setActive] = useState<ActiveExhibit | null>(null);
+
+  const openFor = useCallback((id: string, origin: HTMLElement | null) => {
+    const exhibit = exhibits.find((item) => item.id === id);
+    if (exhibit) setActive({ exhibit, origin });
+  }, []);
+
+  const close = useCallback(() => setActive(null), []);
+
+  useEffect(() => {
+    // 统一开放入口：舞台纸牌、sr-only 真实按钮、ticket 10 的 3D 命中都汇到 openFor。
+    function onShopEvent(e: Event) {
+      const detail = (e as CustomEvent<{ id: string; origin?: HTMLElement | null }>).detail;
+      if (detail?.id) openFor(detail.id, detail.origin ?? null);
+    }
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      const trigger = target?.closest?.("[data-open-exhibit]") as HTMLElement | null;
+      const id = trigger?.getAttribute("data-open-exhibit");
+      if (id) openFor(id, trigger);
+    }
+    window.addEventListener(SHOP_OPEN_EXHIBIT_EVENT, onShopEvent);
+    document.addEventListener("click", onDocClick);
+
+    // 深链：?exhibit=<id> 让 headless harness 的 --dump-dom 能取到同一组件的打开态，
+    // 也是 3D 工单之外的一个稳定入口；不影响默认首屏。
+    const deepId = new URLSearchParams(window.location.search).get("exhibit");
+    if (deepId) openFor(deepId, null);
+
+    return () => {
+      window.removeEventListener(SHOP_OPEN_EXHIBIT_EVENT, onShopEvent);
+      document.removeEventListener("click", onDocClick);
+    };
+  }, [openFor]);
+
   return (
-    <div className="shop-stage" data-shop-stage="true" aria-hidden="true">
-      <RoomBackdrop />
-      <div className="shop-grain" />
-      <div className="shop-light-layer" />
-
-      <div className="signboard">{SITE_NAME}</div>
-
-      {/* 技能板：后墙上沿的软木板横带，只作能力汇总，不标价、不是展品 */}
-      <div className="skillboard" data-skillboard="true">
-        <div className="skillboard__head">
-          <h3>技能板 · 不单卖</h3>
-        </div>
-        <div className="shop-chips">
-          {chips.map((chip) => (
-            <span className="shop-chip" key={chip}>
-              {chip}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* 导航物件：书架 → 文章 */}
-      <Link
-        href="/post"
-        className="nav-obj shelf"
-        data-nav-object="shelf"
-        tabIndex={-1}
+    <>
+      <div
+        className={`shop-stage${active ? " shop-stage--paused" : ""}`}
+        data-shop-stage="true"
+        data-scene-paused={active ? "true" : undefined}
+        aria-hidden="true"
       >
-        {[6, 5, 6].map((count, row) => (
-          <div className="shelf__row" key={row}>
-            {Array.from({ length: count }, (_, i) => (
-              <i key={i} />
+        <RoomBackdrop />
+        <div className="shop-grain" />
+        <div className="shop-light-layer" />
+
+        <div className="signboard">{SITE_NAME}</div>
+
+        {/* 技能板：后墙上沿的软木板横带，只作能力汇总，不标价、不是展品 */}
+        <div className="skillboard" data-skillboard="true">
+          <div className="skillboard__head">
+            <h3>技能板 · 不单卖</h3>
+          </div>
+          <div className="shop-chips">
+            {chips.map((chip) => (
+              <span className="shop-chip" key={chip}>
+                {chip}
+              </span>
             ))}
           </div>
+        </div>
+
+        {/* 导航物件：书架 → 文章 */}
+        <Link
+          href="/post"
+          className="nav-obj shelf"
+          data-nav-object="shelf"
+          tabIndex={-1}
+        >
+          {[6, 5, 6].map((count, row) => (
+            <div className="shelf__row" key={row}>
+              {Array.from({ length: count }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+          ))}
+          <span className="nav-obj__label">书架 → 文章</span>
+        </Link>
+
+        {/* 导航物件：便签墙 → 碎碎念 */}
+        <Link
+          href="/thoughts"
+          className="nav-obj notes"
+          data-nav-object="notes"
+          tabIndex={-1}
+        >
+          {Array.from({ length: 6 }, (_, i) => (
+            <i key={i} />
+          ))}
+          <span className="nav-obj__label">便签墙 → 碎碎念</span>
+        </Link>
+
+        {/* 导航物件：书堆 → 书籍 */}
+        <Link
+          href="/book"
+          className="nav-obj books"
+          data-nav-object="books"
+          tabIndex={-1}
+        >
+          {Array.from({ length: 5 }, (_, i) => (
+            <i key={i} />
+          ))}
+          <span className="nav-obj__label">书堆 → 书籍</span>
+        </Link>
+
+        <Clerk />
+
+        {/* 柜台：显式高度，台面倒角 + 柜门立面；墙地交线藏在它后面 */}
+        <div className="counter" data-counter="true">
+          <div className="counter__top" />
+          <div className="counter__face" />
+        </div>
+
+        {/* 五件展品：纸牌 + 黄铜支架 + 接触阴影；编号/名称/描述严格分行 */}
+        {exhibits.map((exhibit, index) => (
+          <button
+            type="button"
+            className="exhibit"
+            key={exhibit.id}
+            data-exhibit-id={exhibit.id}
+            tabIndex={-1}
+            style={{ left: exhibitLefts[index] }}
+            onClick={(e) => openFor(exhibit.id, e.currentTarget)}
+          >
+            <span className="exhibit__shadow" />
+            <span className="exhibit__card">
+              <span className="exhibit__num">{String(index + 1).padStart(2, "0")}</span>
+              <span className="exhibit__name">{exhibit.name}</span>
+              <span className="exhibit__tag">{exhibit.tagline}</span>
+            </span>
+            <span className="exhibit__stand" />
+            {typeof exhibit.starCount === "number" && (
+              <span className="exhibit__star">{`★ ${exhibit.starCount}`}</span>
+            )}
+          </button>
         ))}
-        <span className="nav-obj__label">书架 → 文章</span>
-      </Link>
 
-      {/* 导航物件：便签墙 → 碎碎念 */}
-      <Link
-        href="/thoughts"
-        className="nav-obj notes"
-        data-nav-object="notes"
-        tabIndex={-1}
-      >
-        {Array.from({ length: 6 }, (_, i) => (
-          <i key={i} />
-        ))}
-        <span className="nav-obj__label">便签墙 → 碎碎念</span>
-      </Link>
+        {/* 胸牌：柜台左前方的独立立牌 → /profile，绝不挂在店员身上 */}
+        <Link
+          href="/profile"
+          className="badge"
+          data-nav-object="badge"
+          tabIndex={-1}
+        >
+          <span className="badge__shadow" />
+          <span className="badge__card">
+            <span className="badge__dot" />
+            <span className="badge__t">关于</span>
+          </span>
+        </Link>
 
-      {/* 导航物件：书堆 → 书籍 */}
-      <Link
-        href="/book"
-        className="nav-obj books"
-        data-nav-object="books"
-        tabIndex={-1}
-      >
-        {Array.from({ length: 5 }, (_, i) => (
-          <i key={i} />
-        ))}
-        <span className="nav-obj__label">书堆 → 书籍</span>
-      </Link>
-
-      <Clerk />
-
-      {/* 柜台：显式高度，台面倒角 + 柜门立面；墙地交线藏在它后面 */}
-      <div className="counter" data-counter="true">
-        <div className="counter__top" />
-        <div className="counter__face" />
+        <div className="fade-bottom" />
       </div>
 
-      {/* 五件展品：纸牌 + 黄铜支架 + 接触阴影；编号/名称/描述严格分行 */}
-      {exhibits.map((exhibit, index) => (
-        <button
-          type="button"
-          className="exhibit"
-          key={exhibit.id}
-          data-exhibit-id={exhibit.id}
-          tabIndex={-1}
-          style={{ left: exhibitLefts[index] }}
-        >
-          <span className="exhibit__shadow" />
-          <span className="exhibit__card">
-            <span className="exhibit__num">{String(index + 1).padStart(2, "0")}</span>
-            <span className="exhibit__name">{exhibit.name}</span>
-            <span className="exhibit__tag">{exhibit.tagline}</span>
-          </span>
-          <span className="exhibit__stand" />
-          {typeof exhibit.starCount === "number" && (
-            <span className="exhibit__star">{`★ ${exhibit.starCount}`}</span>
-          )}
-        </button>
-      ))}
-
-      {/* 胸牌：柜台左前方的独立立牌 → /profile，绝不挂在店员身上 */}
-      <Link
-        href="/profile"
-        className="badge"
-        data-nav-object="badge"
-        tabIndex={-1}
-      >
-        <span className="badge__shadow" />
-        <span className="badge__card">
-          <span className="badge__dot" />
-          <span className="badge__t">关于</span>
-        </span>
-      </Link>
-
-      <div className="fade-bottom" />
-    </div>
+      {/* 面板挂在 body 上，不受舞台 aria-hidden / filter 影响 */}
+      <ExhibitModal
+        exhibit={active?.exhibit ?? null}
+        index={active ? exhibits.indexOf(active.exhibit) + 1 : 1}
+        total={exhibits.length}
+        returnFocusTo={active?.origin ?? null}
+        onClose={close}
+      />
+    </>
   );
 }
