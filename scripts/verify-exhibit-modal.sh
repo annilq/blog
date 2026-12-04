@@ -148,7 +148,9 @@ done
 
 # 三条关闭路径 / 焦点陷阱 / 焦点环由 fixture 覆盖；这里补 sr-only 真实入口。
 closed="$(chrome_dump "${BASE}/")"
-a11y="$(printf '%s' "$closed" | grep -o 'data-open-exhibit="' | wc -l | tr -d ' ')"
+# 工单 05 的下方可见清单也带 data-open-exhibit；只数 sr-only 可达清单里的 5 个。
+a11y="$(perl -0777 -ne 'if (/<nav\b[^>]*data-shop-a11y="true"[^>]*>.*?<\/nav>/s) { $b=$&; $n=()=$b=~/data-open-exhibit="/g; print $n }' <<<"$closed")"
+a11y="${a11y:-0}"
 if [ "$a11y" = "5" ]; then
   ok "sr-only 清单含 5 个真实开面板按钮"
 else

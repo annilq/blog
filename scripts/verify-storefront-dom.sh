@@ -99,7 +99,9 @@ need 'data-shop-a11y="true"' 'sr-only 补偿清单存在'
 for href in /post /thoughts /book /profile; do
   need "data-a11y-href=\"${href}\"" "sr-only 清单含真实链接 ${href}"
 done
-a11y_buttons="$(grep -o 'data-open-exhibit="' "$DUMP" | wc -l | tr -d ' ')"
+# 工单 05 在下方可见清单里也放了 5 个 data-open-exhibit 按钮；这里只数 sr-only 可达清单里的。
+a11y_buttons="$(perl -0777 -ne 'if (/<nav\b[^>]*data-shop-a11y="true"[^>]*>.*?<\/nav>/s) { $b=$&; $n=()=$b=~/data-open-exhibit="/g; print $n }' "$DUMP")"
+a11y_buttons="${a11y_buttons:-0}"
 [ "$a11y_buttons" = "5" ] && ok "sr-only 清单含 5 个真实 button" || bad "sr-only button 数 ($a11y_buttons)"
 
 # 4) 技能板 / 柜台 / sr-only 里的店员说明
