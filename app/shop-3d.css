@@ -85,3 +85,11 @@
   height: 9%;
   opacity: 0.56;
 }
+
+/* ---------- 店员手势镜像（ticket 09） ----------
+   只承载 data-clerk-* 状态供降级断言，不渲染文字、按钮、链接或联系动作；
+   店员的手势动画本体在 Clerk3D.tsx 的 three.js 变换里，这里不碰场景色。
+   移动端入场一次性招手仍由 DOM Clerk.tsx + shop-mobile.css 负责，不在此重复。 */
+.clerk-3d-mirror {
+  display: none;
+}
