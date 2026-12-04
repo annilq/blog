@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done — ticket/02-storefront-dom @ 1817ca4 (merged to integration @ 095930b)
 
 - [ ] 禁用 WebGL 时首页仍呈现完整 店铺首屏，首屏内无需滚动
 - [ ] 五件 展品 各有编号、名称与单行描述，名称与描述分行，立在台面上且有黄铜支架与接触阴影
