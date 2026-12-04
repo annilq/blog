@@ -1,6 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@import "./shop-contract.css";
 @import "./markdown.css";
 
 /*
