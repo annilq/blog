@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>shop contract harness</title>
+  <!-- 直接以 file:// 链接契约文件，不经过 Tailwind / Next 构建 -->
+  <link rel="stylesheet" href="../app/shop-contract.css">
+</head>
+<body>
+  <!-- :root 提供浅色值；data-joy-color-scheme="dark" 覆盖为深色值。 -->
+  <div id="light" data-joy-color-scheme="light"></div>
+  <div id="dark" data-joy-color-scheme="dark"></div>
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+
+      var light = getComputedStyle(document.getElementById('light'));
+      var dark = getComputedStyle(document.getElementById('dark'));
+      function v(style, name) { return style.getPropertyValue(name).trim(); }
+
+      // 契约的全部 token，按材质族分组（与 app/shop-contract.css 一一对应）。
+      var scene = ['--shop-wood', '--shop-warm', '--shop-shadow'];
+      var wall = ['--shop-wall-a', '--shop-wall-b'];
+      var floor = ['--shop-floor-a', '--shop-floor-b'];
+      var side = ['--shop-side-l', '--shop-side-r'];
+      var wood = ['--shop-wood-top', '--shop-wood-top-hi', '--shop-wood-top-lo',
+                  '--shop-wood-face', '--shop-wood-face-lo'];
+      var paper = ['--shop-paper', '--shop-paper-edge'];
+      var inks = ['--shop-ink', '--shop-ink-soft', '--shop-wall-ink'];
+      var brass = ['--shop-brass', '--shop-brass-hi'];
+      var lightPool = ['--shop-light'];
+      var clerk = ['--shop-skin-a', '--shop-skin-b', '--shop-skin-c',
+                   '--shop-hair-a', '--shop-hair-b',
+                   '--shop-garment-a', '--shop-garment-b', '--shop-garment-c'];
+      var all = [].concat(scene, wall, floor, side, wood, paper, inks, brass, lightPool, clerk);
+
+      // 1) 两套主题都必须声明全部 token，不能缺深色值。
+      var missing = [];
+      all.forEach(function (t) {
+        if (!v(light, t)) missing.push('light ' + t);
+        if (!v(dark, t)) missing.push('dark ' + t);
+      });
+      rec(missing.length === 0,
+          'all ' + all.length + ' tokens declared in both themes',
+          missing.join(', '));
+
+      // 2) 场景材质 token 深浅取值必须不同。
+      var changed = all.filter(function (t) {
+        return v(light, t) && v(light, t) !== v(dark, t);
+      });
+      rec(changed.length === all.length,
+          'light/dark scene material tokens differ',
+          changed.length + '/' + all.length + ' changed');
+
+      // 3) 两种 ink 角色分离：纸牌 ink 在两套主题里都深，墙上的 wall-ink 在深色里浅。
+      function lum(token, style) {
+        var raw = v(style, token);
+        if (!raw) return NaN; // 缺 token 时让比较为 false，测试自然变红
+        var p = raw.split(/\s+/).map(Number);
+        if (p.length !== 3 || p.some(isNaN)) return NaN;
+        return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+      }
+      var paperInkLight = lum('--shop-ink', light);
+      var paperInkDark = lum('--shop-ink', dark);
+      var wallInkDark = lum('--shop-wall-ink', dark);
+      rec(paperInkLight < 100 && paperInkDark < 100,
+          'paper ink stays dark in both themes',
+          'L=' + paperInkLight.toFixed(1) + ' D=' + paperInkDark.toFixed(1));
+      rec(wallInkDark > 140,
+          'wall ink stays light on dark walls',
+          'D=' + wallInkDark.toFixed(1));
+      rec(v(dark, '--shop-wall-ink') !== v(dark, '--shop-ink'),
+          'wall ink is a separate role from paper ink',
+          v(dark, '--shop-ink') + ' / ' + v(dark, '--shop-wall-ink'));
+
+      // 前置换行：让 --dump-dom 里每条结果独占一行（否则第一条被 <pre> 开头吃掉）。
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; })
+        ? 'CONTRACT_FAIL' : 'CONTRACT_PASS';
+    })();
+  </script>
+</body>
+</html>
