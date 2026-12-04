@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh" data-joy-color-scheme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>storefront DOM harness</title>
+  <!-- 与页面同一份契约层 + 场景样式，直接以 file:// 读取，不经过 Next 构建 -->
+  <link rel="stylesheet" href="../app/shop-contract.css">
+  <link rel="stylesheet" href="../app/shop-stage.css">
+  <!-- --background 定义在 app/globals.css（fixture 不经过 Tailwind 构建），这里补一份等值声明 -->
+  <style>:root{--background:255 255 255}html,body{margin:0}</style>
+</head>
+<body>
+  <!-- 结构镜像 ShopStage 的关键节点：舞台 / 柜台 / 一件展品 / 纸牌 / 支架 / 底部渐隐 -->
+  <div class="shop-stage" id="stage" data-shop-stage="true">
+    <div class="counter" id="counter">
+      <div class="counter__top"></div>
+      <div class="counter__face"></div>
+    </div>
+    <div class="exhibit" id="exhibit" style="left:42%">
+      <div class="exhibit__shadow"></div>
+      <div class="exhibit__card">
+        <span class="exhibit__num" id="num">01</span>
+        <span class="exhibit__name" id="name">card-market-nextjs</span>
+        <span class="exhibit__tag" id="tag">同一业务的第二套栈</span>
+      </div>
+      <div class="exhibit__stand" id="stand"></div>
+    </div>
+    <div class="fade-bottom" id="fade"></div>
+  </div>
+
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+      function cs(id) { return getComputedStyle(document.getElementById(id)); }
+      function box(id) { return document.getElementById(id).getBoundingClientRect(); }
+
+      var stage = cs('stage');
+      var wall = stage.getPropertyValue('--shop-wall-a').trim();
+      rec(wall === '248 243 234', 'shop-* 契约 token 进入场景样式层', wall || '(empty)');
+
+      var h = box('stage').height;
+      rec(h > 0 && Math.abs(h - window.innerHeight) < 2,
+          '舞台占满 100dvh', h.toFixed(1) + ' vs ' + window.innerHeight);
+      rec(stage.maxWidth === 'none',
+          '舞台无 max-width（整宽无第三宽度）', stage.maxWidth);
+
+      var ch = box('counter').height;
+      rec(ch > 0, '柜台计算高度非零', ch.toFixed(1) + 'px');
+
+      ['num', 'name', 'tag'].forEach(function (id) {
+        var d = cs(id).display;
+        rec(d === 'block', id + ' 独占一行 (display:block)', d);
+      });
+      var fvn = cs('num').fontVariantNumeric;
+      rec(fvn.indexOf('tabular') >= 0, '编号使用等宽数字', fvn);
+
+      var standBg = cs('stand').backgroundImage;
+      rec(standBg !== 'none', '黄铜支架材质已绘制', standBg.slice(0, 48));
+
+      var exTop = box('exhibit').top;
+      var counterTop = box('counter').top;
+      rec(exTop < counterTop, '展品立在柜台台面之上',
+          exTop.toFixed(1) + ' < ' + counterTop.toFixed(1));
+
+      var fadeBg = cs('fade').backgroundImage;
+      rec(fadeBg.indexOf('rgb') >= 0, '底部渐隐到 --background', fadeBg.slice(0, 48));
+
+      // 前置换行：让 --dump-dom 里每条结果独占一行。
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; })
+        ? 'STOREFRONT_FAIL' : 'STOREFRONT_PASS';
+    })();
+  </script>
+</body>
+</html>
