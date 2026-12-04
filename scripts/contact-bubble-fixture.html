@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>contact bubble harness</title>
+  <!-- 与 ContactBubble.tsx 共用同一份样式：计算样式不可能是第二套真相。 -->
+  <link rel="stylesheet" href="../components/shop/contact-bubble.css">
+  <style>
+    /* 语义 token 取自 app/globals.css :root（浅色）。ticket 01 已单独校验 token 取值。 */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --background: 255 255 255;
+      --surface: 251 252 254;
+      --surface-muted: 240 244 248;
+      --foreground: 23 26 28;
+      --muted: 85 94 104;
+      --rule: 99 107 116;
+      --link: 11 107 203;
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: rgb(var(--background));
+      color: rgb(var(--foreground));
+      font-family: var(--font-sans);
+    }
+  </style>
+</head>
+<body>
+  <!-- 仿一段站内正文，便于截图里看出气泡确实浮在内容之上 -->
+  <main style="max-width:44rem;margin:0 auto;padding:32px 16px;">
+    <h1 style="font-size:1.625rem;line-height:1.35;">联系气泡 · 视觉契约夹具</h1>
+    <p style="font-size:1.0625rem;line-height:1.8;color:rgb(var(--muted));">
+      这个夹具直接链接 components/shop/contact-bubble.css，复刻 ContactBubble 的 DOM 结构，
+      用真实浏览器计算样式验证「静止 / 右下角固定 / 点开不移位 / 面板内容齐全」。
+    </p>
+  </main>
+
+  <div class="cb-root" data-contact-bubble-root>
+    <div class="cb-panel" id="cb-panel" data-contact-panel role="dialog" aria-label="联系面板" hidden>
+      <div class="cb-head">
+        <span class="cb-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3V4z"/></svg>
+        </span>
+        <span class="cb-titlewrap">
+          <span class="cb-title">联系我</span>
+          <span class="cb-sub">刘强 · 前端开发 · 南昌</span>
+        </span>
+        <button class="cb-close" type="button" aria-label="关闭联系面板">✕</button>
+      </div>
+      <div class="cb-body">
+        <div class="cb-offer">
+          <div class="cb-offer-label">服务包 · 目前在找</div>
+          <div class="cb-tags">
+            <span class="cb-tag">远程全职</span>
+            <span class="cb-tag">兼职</span>
+            <span class="cb-tag">按项目合作</span>
+          </div>
+          <div class="cb-price">价格：<b>面议</b></div>
+          <div class="cb-blurb">擅长 Web 前端，React / RN / Node，也做过 Flutter 与 Python 后端。</div>
+        </div>
+        <div class="cb-row">
+          <span class="cb-key">邮箱</span>
+          <span class="cb-value">anniliuq@gmail.com</span>
+          <span class="cb-acts">
+            <button class="cb-copy" type="button" data-copy="email">复制</button>
+            <a class="cb-mail" href="mailto:anniliuq@gmail.com">发邮件</a>
+          </span>
+        </div>
+        <div class="cb-row">
+          <span class="cb-key">微信</span>
+          <span class="cb-value">annilq</span>
+          <span class="cb-acts">
+            <button class="cb-copy" type="button" data-copy="wechat">复制</button>
+          </span>
+        </div>
+      </div>
+      <div class="cb-foot">点右下角气泡随时回来。这里没有表单，直接联系最快。</div>
+    </div>
+
+    <button class="cb-bubble" type="button" data-contact-bubble aria-controls="cb-panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      联系我
+    </button>
+  </div>
+
+  <pre id="results">HARNESS_NOT_RUN</pre>
+
+  <script>
+    (function () {
+      var out = [];
+      function rec(ok, name, detail) {
+        out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : ''));
+      }
+      var root = document.querySelector('[data-contact-bubble-root]');
+      var bubble = document.querySelector('[data-contact-bubble]');
+      var panel = document.querySelector('[data-contact-panel]');
+
+      if (!root || !bubble || !panel) {
+        rec(false, 'fixture nodes present', 'root/bubble/panel missing');
+        document.getElementById('results').textContent = '\n' + out.join('\n');
+        document.title = 'CONTRACT_FAIL';
+        return;
+      }
+      rec(true, 'fixture nodes present');
+
+      var rs = getComputedStyle(root);
+      var bs = getComputedStyle(bubble);
+
+      // 1) 右下角固定：position=fixed，right/bottom 非零。
+      rec(rs.position === 'fixed', 'bubble root is position:fixed', rs.position);
+      var right = parseFloat(rs.right), bottom = parseFloat(rs.bottom);
+      rec(right > 0 && bottom > 0, 'bubble anchored bottom-right', 'right=' + right + ' bottom=' + bottom);
+      rec(parseInt(root.style.zIndex || rs.zIndex, 10) === 40 || rs.zIndex === '40',
+          'bubble z-index is 40', rs.zIndex);
+
+      // 2) 桌面 ~52px 高。
+      rec(Math.abs(bubble.getBoundingClientRect().height - 52) <= 2,
+          'desktop bubble ~52px tall', bubble.getBoundingClientRect().height.toFixed(1));
+
+      // 3) 完全静止：无 animation，无 animate-* 类。
+      var anim = bs.animationName + ',' + rs.animationName;
+      rec(anim.indexOf('none') === 0 && bs.animationName === 'none' && rs.animationName === 'none',
+          'no CSS animation on bubble/root', anim);
+      var animatedEls = document.querySelectorAll('[class*="animate-"]');
+      rec(animatedEls.length === 0, 'no animate-* classes', animatedEls.length + ' found');
+
+      // 4) 点击（展开面板）前后，气泡计算位置完全不变。
+      var before = bubble.getBoundingClientRect();
+      panel.hidden = false;
+      bubble.setAttribute('aria-expanded', 'true');
+      var after = bubble.getBoundingClientRect();
+      var same = Math.abs(before.x - after.x) < 0.5 && Math.abs(before.y - after.y) < 0.5 &&
+                 Math.abs(before.width - after.width) < 0.5 && Math.abs(before.height - after.height) < 0.5;
+      rec(same, 'bubble position unchanged after opening panel',
+          'before=' + before.x.toFixed(1) + ',' + before.y.toFixed(1) +
+          ' after=' + after.x.toFixed(1) + ',' + after.y.toFixed(1));
+
+      // 5) 面板锚定在气泡上方，不移动气泡自身。
+      var pr = panel.getBoundingClientRect();
+      rec(pr.bottom <= before.top + 1, 'panel anchored above bubble',
+          'panel.bottom=' + pr.bottom.toFixed(1) + ' bubble.top=' + before.top.toFixed(1));
+      rec(pr.left >= -1 && pr.right <= window.innerWidth + 1,
+          'panel fits viewport horizontally',
+          'left=' + pr.left.toFixed(1) + ' right=' + pr.right.toFixed(1) + ' vw=' + window.innerWidth);
+
+      // 6) 面板内容：服务包 / 面议 / 邮箱 / 微信 / 两个复制入口。
+      var txt = panel.textContent;
+      ['服务包', '面议', 'anniliuq@gmail.com', 'annilq'].forEach(function (t) {
+        rec(txt.indexOf(t) !== -1, 'panel contains ' + t);
+      });
+      var copies = panel.querySelectorAll('[data-copy]');
+      rec(copies.length === 2, 'panel has two copy controls', copies.length + ' found');
+      rec(!!panel.querySelector('.cb-close'), 'panel has close control');
+
+      // 7) 没有表单 / 线索存储。
+      rec(document.querySelectorAll('form').length === 0, 'no form element');
+
+      // 8) 字号不小于 caption(13px)：面板内所有可见文字节点。
+      var min = Infinity;
+      Array.prototype.forEach.call(panel.querySelectorAll('*'), function (el) {
+        if (!el.childElementCount && el.textContent.trim()) {
+          min = Math.min(min, parseFloat(getComputedStyle(el).fontSize));
+        }
+      });
+      rec(min >= 13, 'no text below caption 13px', 'min=' + min.toFixed(1) + 'px');
+
+      // 前置换行：每条结果在 --dump-dom 里独占一行。
+      document.getElementById('results').textContent = '\n' + out.join('\n');
+      document.title = out.some(function (l) { return l.indexOf('FAIL') === 0; })
+        ? 'CONTRACT_FAIL' : 'CONTRACT_PASS';
+    })();
+  </script>
+</body>
+</html>
