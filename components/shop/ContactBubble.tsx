@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import copy from "copy-to-clipboard";
 import { service } from "@/lib/shop/service";
 import "./contact-bubble.css";
@@ -15,6 +16,15 @@ const ContactBubble: React.FC = () => {
   const [copied, setCopied] = useState<"email" | "wechat" | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /*
+   * 文章详情页的 pre 是 overflow-x:auto，固定在右下角的普通气泡会压住代码块
+   * 右缘与横向滚动区（docs/shop-design.md §6.2 的避让要求）。只在 /post/[id]
+   * 收成 44px 图标气泡以缩小 footprint；/post 列表与其它路由完全不动。
+   * 这是一个静态类切换，没有 transition / animation，气泡仍然完全静止。
+   */
+  const pathname = usePathname();
+  const onArticle = /^\/post\/[^/]+/.test(pathname ?? "");
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +61,7 @@ const ContactBubble: React.FC = () => {
   }, []);
 
   return (
-    <div className="cb-root" ref={rootRef}>
+    <div className={`cb-root${onArticle ? " cb-root--article" : ""}`} ref={rootRef}>
       <div
         className="cb-panel"
         id="contact-panel"
@@ -162,7 +172,7 @@ const ContactBubble: React.FC = () => {
         >
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
         </svg>
-        联系我
+        <span className="cb-bubble__label">联系我</span>
       </button>
     </div>
   );

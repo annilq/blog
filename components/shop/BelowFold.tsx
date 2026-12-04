@@ -14,14 +14,15 @@
 
 import Link from "next/link";
 import { exhibits } from "@/lib/shop/exhibits";
+import { SHOP_NAV_DESTINATIONS } from "@/lib/shop/navigation";
 import "./below-fold.css";
 
-const entries = [
-  { href: "/post", title: "文章", desc: "Web、RN、工程化" },
-  { href: "/thoughts", title: "碎碎念", desc: "还没成文的短句" },
-  { href: "/book", title: "书籍", desc: "在读与划线笔记" },
-  { href: "/profile", title: "关于", desc: "经历与联系方式" },
-] as const;
+// 四个导航物件在下方内容区的短称呼，去向与场景 / sr-only 清单共用同一份数据。
+const entries = SHOP_NAV_DESTINATIONS.map(({ href, shortLabel: title, desc }) => ({
+  href,
+  title,
+  desc,
+}));
 
 export default function BelowFold() {
   // 联系面板归全局 ContactBubble 管：这里只转发一次 click，不复制面板、

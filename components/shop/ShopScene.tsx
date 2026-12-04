@@ -16,6 +16,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { probeWebGL } from "@/lib/shop/webgl";
 import ShopSkeleton from "./ShopSkeleton";
 import StaticPoster from "./StaticPoster";
 import "../../app/shop-degrade.css";
@@ -56,16 +57,6 @@ const MID_FPS = 45; // 低配阈值
 const SAMPLE_MS = 500;
 const WINDOWS_FOR_2S = 4;
 
-/** WebGL 探测只临时建一个未入 DOM 的 canvas；dump-dom 里不会出现它。 */
-function probeWebGL(): boolean {
-  try {
-    const probe = document.createElement("canvas");
-    return !!(probe.getContext("webgl2") || probe.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
 /** 低端设备启发式：核心数 / 内存受限，或手机视口 / 粗指针。 */
 function isLowEnd(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number };
@@ -76,7 +67,10 @@ function isLowEnd(): boolean {
   return cores <= 4 || memory <= 4 || coarse || narrow;
 }
 
-/** harness 用的确定性触发器，与 ShopStage 的 ?exhibit= 深链同一套约定。 */
+/** harness 用的确定性触发器，与 ShopStage 的 ?exhibit= 深链同一套约定。
+ *  稳定契约（harness seam / spec 的单一测试接缝决定）：`degrade` 的取值集合
+ *  reduce/webgl/low/timeout/lowfps 是降级回归的固定输入，不重命名、不搬到
+ *  dev-only 模块；它只影响本组件的档位选择，不改变任何对外 UI。 */
 function forcedMode(): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get("degrade");

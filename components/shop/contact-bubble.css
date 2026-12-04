@@ -44,6 +44,22 @@
 .cb-bubble:hover { border-color: rgb(var(--link) / 0.55); }
 .cb-bubble svg { width: 19px; height: 19px; flex: none; }
 
+/*
+ * 文章详情页（/post/[id]）避让代码块右缘：代码块 overflow-x:auto，
+ * 普通气泡在窄视口会盖住它的滚动区。这里只把气泡收成 44px 图标，
+ * 缩小 footprint；位置仍固定在右下角，且没有任何 transition —— 全站静止。
+ * 只在 /post/[id] 由 ContactBubble 加上 .cb-root--article，其它路由不变。
+ */
+.cb-root--article .cb-bubble {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.cb-root--article .cb-bubble__label { display: none; }
+.cb-root--article .cb-bubble svg { width: 20px; height: 20px; }
+
 /* 面板锚定在气泡正上方，right:0 与气泡右边缘对齐；气泡本身不移动。 */
 .cb-panel {
   position: absolute;

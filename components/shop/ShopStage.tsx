@@ -14,26 +14,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { exhibits, type Exhibit } from "@/lib/shop/exhibits";
+import { shopNav } from "@/lib/shop/navigation";
+import { exhibitSlotPercent, SKILLBOARD_TITLE, SKILL_CHIPS } from "@/lib/shop/scene";
 import { SITE_NAME } from "@/lib/site";
 import Clerk from "./Clerk";
 import ExhibitModal, { SHOP_OPEN_EXHIBIT_EVENT } from "./ExhibitModal";
 import RoomBackdrop from "./RoomBackdrop";
 import ShopScene from "./ShopScene";
 import "../../app/shop-3d.css";
-
-const chips = [
-  "React",
-  "React Native",
-  "TypeScript",
-  "Node",
-  "Flutter",
-  "Python",
-  "工程化",
-  "性能优化",
-];
-
-// 展品在台面上自左向右的摆位（与 01-首屏构图.html 一致）。
-const exhibitLefts = ["42%", "54%", "66%", "78%", "90%"];
 
 type ActiveExhibit = { exhibit: Exhibit; origin: HTMLElement | null };
 
@@ -66,6 +54,9 @@ export default function ShopStage() {
 
     // 深链：?exhibit=<id> 让 headless harness 的 --dump-dom 能取到同一组件的打开态，
     // 也是 3D 工单之外的一个稳定入口；不影响默认首屏。
+    // 稳定契约（harness seam / spec 的单一测试接缝决定）：query key `exhibit` 与
+    // id 取值是回归断言的固定入口，只在这里读一次并汇入 openFor；它不是给
+    // 访客的新功能，因此不随 UI 重构改名，也不搬到 dev-only 模块里。
     const deepId = new URLSearchParams(window.location.search).get("exhibit");
     if (deepId) openFor(deepId, null);
 
@@ -95,10 +86,10 @@ export default function ShopStage() {
         {/* 技能板：后墙上沿的软木板横带，只作能力汇总，不标价、不是展品 */}
         <div className="skillboard" data-skillboard="true">
           <div className="skillboard__head">
-            <h3>技能板 · 不单卖</h3>
+            <h3>{SKILLBOARD_TITLE}</h3>
           </div>
           <div className="shop-chips">
-            {chips.map((chip) => (
+            {SKILL_CHIPS.map((chip) => (
               <span className="shop-chip" key={chip}>
                 {chip}
               </span>
@@ -108,7 +99,7 @@ export default function ShopStage() {
 
         {/* 导航物件：书架 → 文章 */}
         <Link
-          href="/post"
+          href={shopNav("shelf").href}
           className="nav-obj shelf"
           data-nav-object="shelf"
           tabIndex={-1}
@@ -120,12 +111,12 @@ export default function ShopStage() {
               ))}
             </div>
           ))}
-          <span className="nav-obj__label">书架 → 文章</span>
+          <span className="nav-obj__label">{shopNav("shelf").label}</span>
         </Link>
 
         {/* 导航物件：便签墙 → 碎碎念 */}
         <Link
-          href="/thoughts"
+          href={shopNav("notes").href}
           className="nav-obj notes"
           data-nav-object="notes"
           tabIndex={-1}
@@ -133,12 +124,12 @@ export default function ShopStage() {
           {Array.from({ length: 6 }, (_, i) => (
             <i key={i} />
           ))}
-          <span className="nav-obj__label">便签墙 → 碎碎念</span>
+          <span className="nav-obj__label">{shopNav("notes").label}</span>
         </Link>
 
         {/* 导航物件：书堆 → 书籍 */}
         <Link
-          href="/book"
+          href={shopNav("books").href}
           className="nav-obj books"
           data-nav-object="books"
           tabIndex={-1}
@@ -146,7 +137,7 @@ export default function ShopStage() {
           {Array.from({ length: 5 }, (_, i) => (
             <i key={i} />
           ))}
-          <span className="nav-obj__label">书堆 → 书籍</span>
+          <span className="nav-obj__label">{shopNav("books").label}</span>
         </Link>
 
         <Clerk />
@@ -165,7 +156,7 @@ export default function ShopStage() {
             key={exhibit.id}
             data-exhibit-id={exhibit.id}
             tabIndex={-1}
-            style={{ left: exhibitLefts[index] }}
+            style={{ left: exhibitSlotPercent(index) }}
             onClick={(e) => openFor(exhibit.id, e.currentTarget)}
           >
             <span className="exhibit__shadow" />
@@ -183,7 +174,7 @@ export default function ShopStage() {
 
         {/* 胸牌：柜台左前方的独立立牌 → /profile，绝不挂在店员身上 */}
         <Link
-          href="/profile"
+          href={shopNav("badge").href}
           className="badge"
           data-nav-object="badge"
           tabIndex={-1}
@@ -191,7 +182,7 @@ export default function ShopStage() {
           <span className="badge__shadow" />
           <span className="badge__card">
             <span className="badge__dot" />
-            <span className="badge__t">关于</span>
+            <span className="badge__t">{shopNav("badge").shortLabel}</span>
           </span>
         </Link>
 

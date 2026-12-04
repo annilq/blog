@@ -47,6 +47,10 @@ export function useClerkController(reduced: boolean) {
   }, []);
 
   // 确定性测试钩子：与运行时共用同一个纯函数，但 now 由调用方注入，可重放。
+  // 稳定契约（harness seam / spec 的单一测试接缝决定）：window.__clerkTest 的
+  // dispatch/state/reset 三个方法与 ClerkEvent 是店员状态机回归的固定入口。
+  // 它只是把同一台状态机暴露给 headless Chrome，不是产品功能；但十二条 harness
+  // 都从这里取状态，因此保留在产品代码里，不搬到 dev-only 模块。
   useEffect(() => {
     if (typeof window === "undefined") return;
     (window as unknown as Record<string, unknown>).__clerkTest = {
@@ -148,7 +152,13 @@ export function useClerkController(reduced: boolean) {
   return { state, stateRef, dispatch };
 }
 
-/** 供 headless Chrome --dump-dom 断言的隐形镜像：只有 data-*，没有文字和控件。 */
+/**
+ * 供 headless Chrome --dump-dom 断言的隐形镜像：只有 data-*，没有文字和控件。
+ * 稳定契约（harness seam / spec 的单一测试接缝决定）：data-clerk-3d 与
+ * data-clerk-gesture / expression / *-count 是店员回归的固定只读投影。
+ * 它挂在 3D 覆盖层里而不是 dev-only 模块，是为了让 WebGL 降级路径外的
+ * 构建也能被同一条断言覆盖；不新增可聚焦控件，也不复制任何面板内容。
+ */
 export function ClerkMirror({ state }: { state: ClerkState }) {
   return (
     <div
