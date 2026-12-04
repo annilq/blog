@@ -1,10 +1,49 @@
 /* 店铺首屏 · 店员静态剪影（ticket 02）
  * 移植自已确认的 01-首屏构图.html：手绘 SVG、上半身、偏左、下缘藏在柜台后。
  * 店员不承载任何导航或联系动作（GLOSSARY）；手势/表情由工单 09 接管，
- * 这里只固定剪影位置与材质，渐变 id 加前缀避免撞名。 */
+ * 这里只固定剪影位置与材质，渐变 id 加前缀避免撞名。
+ *
+ * ticket 07：进入视口时招手一次。只挂一次性 class / 标记，动画本体在
+ * app/shop-mobile.css；减弱动效时完全不改 DOM，保持静态。 */
+"use client";
+
+import { useEffect, useRef } from "react";
+
 export default function Clerk() {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    let waved = false;
+    let observer: IntersectionObserver | undefined;
+    const waveOnce = () => {
+      if (waved) return;
+      waved = true;
+      el.classList.add("clerk--wave");
+      el.setAttribute("data-clerk-wave", "done");
+      observer?.disconnect();
+    };
+
+    // 没有 IntersectionObserver 的环境直接招手，不让触屏用户漏掉问候。
+    if (typeof IntersectionObserver === "undefined") {
+      waveOnce();
+      return;
+    }
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) waveOnce();
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer?.disconnect();
+  }, []);
+
   return (
-    <div className="clerk" data-clerk="true" aria-hidden="true">
+    <div className="clerk" data-clerk="true" aria-hidden="true" ref={rootRef}>
       <svg viewBox="0 0 320 460" focusable="false">
         <defs>
           <linearGradient id="shop-clerk-skin" x1=".2" y1="0" x2=".85" y2="1">
@@ -51,16 +90,18 @@ export default function Clerk() {
         {/* 领 */}
         <path d="M132 206 L160 232 L188 206 L176 200 L160 216 L144 200 Z" fill="#f7f2e8" />
         <path d="M160 216 L160 232" stroke="#000" strokeOpacity=".10" />
-        {/* 袖与手 */}
-        <path
-          d="M72 236 C56 250 48 300 46 372 L64 376 C70 310 78 268 90 250 Z"
-          fill="url(#shop-clerk-shirt)"
-        />
+        {/* 袖与手：左臂单独成组，工单 07 的入场招手只旋转这一组 */}
+        <g className="clerk__arm" data-clerk-arm="left">
+          <path
+            d="M72 236 C56 250 48 300 46 372 L64 376 C70 310 78 268 90 250 Z"
+            fill="url(#shop-clerk-shirt)"
+          />
+          <ellipse cx="56" cy="378" rx="15" ry="10" fill="url(#shop-clerk-skin)" />
+        </g>
         <path
           d="M248 236 C264 250 272 300 274 372 L256 376 C250 310 242 268 230 250 Z"
           fill="url(#shop-clerk-shirt)"
         />
-        <ellipse cx="56" cy="378" rx="15" ry="10" fill="url(#shop-clerk-skin)" />
         <ellipse cx="264" cy="378" rx="15" ry="10" fill="url(#shop-clerk-skin)" />
 
         {/* 头 */}
