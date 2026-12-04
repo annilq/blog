@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done — ticket/05-below-fold-dom @ b25c03f (merged to integration @ b0bd8ec)
 
 - [ ] 内容区严格锁在站点内容宽度，没有第三种容器宽度
 - [ ] 四入口与五件 展品 清单在 DOM 中完整可读，标题与描述分行

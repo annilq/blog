@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done — ticket/03-exhibit-modal @ b62f580 (merged to integration @ fc57fa3)
 
 - [ ] 五件 展品 打开后都呈现相同的五段结构，段序一致
 - [ ] 技术栈按前端 / 后端 / 基础设施分组，截图区可横向滚动
