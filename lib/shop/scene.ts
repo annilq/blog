@@ -13,25 +13,9 @@ export function exhibitSlotPercent(index: number): string {
   return `${EXHIBIT_SLOTS[index] * 100}%`;
 }
 
-/**
- * 静态海报（viewBox 1440×900）的像素形态。
- *
- * 注意不是 `slot * 1440`：海报里的展品只摆在柜台可见的一段，横向从 x=470
- * 到 x=1070，两端正好对应归一化槽位的首末值。用两端锚点做线性插值，
- * 才能在换成派生值后仍得到原来的 470/620/770/920/1070，视觉零位移。
- */
-const POSTER_SLOT_FIRST_X = 470;
-const POSTER_SLOT_LAST_X = 1070;
-
-export function exhibitSlotPixel(index: number): number {
-  const first = EXHIBIT_SLOTS[0];
-  const last = EXHIBIT_SLOTS[EXHIBIT_SLOTS.length - 1];
-  const ratio = (EXHIBIT_SLOTS[index] - first) / (last - first);
-  return Math.round(POSTER_SLOT_FIRST_X + ratio * (POSTER_SLOT_LAST_X - POSTER_SLOT_FIRST_X));
-}
-
-/** 技能板标题与能力纸签：DOM 首屏与 3D 场景共用同一份文案。 */
-export const SKILLBOARD_TITLE = "技能板 · 不单卖";
+/** 技能板标题与能力纸签：DOM 首屏与下方内容区共用同一份文案。
+ *  这里只放面向访客的文案；「不单卖 / 不是展品」等实施规则留在 GLOSSARY 与代码注释里。 */
+export const SKILLBOARD_TITLE = "能力一览";
 export const SKILL_CHIPS = [
   "React",
   "React Native",

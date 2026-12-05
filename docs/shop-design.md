@@ -1,8 +1,8 @@
 # 店铺首页整改设计
 
-- 状态：已定稿，待实施
-- 范围：`app/page.tsx`、`components/`（新增店铺组件）、`lib/shop/`、`app/globals.css`（场景色）、`tailwind.config.ts`、`package.json`（React 19 + three 栈）
-- 关联：`docs/adr/0001-首页改为3D店铺.md`、`docs/adr/0002-全屏画布与44rem纪律.md`、`docs/adr/0003-场景色token破例.md`、`GLOSSARY.md`
+- 状态：已实施；**首屏 3D 方案已被 ADR-0005 取代，当前为纯 DOM 首屏**
+- 范围：`app/page.tsx`、`components/`（新增店铺组件）、`lib/shop/`、`app/globals.css`（场景色）、`tailwind.config.ts`、`package.json`
+- 关联：`docs/adr/0001-首页改为3D店铺.md`（部分被 0005 取代）、`docs/adr/0002-全屏画布与44rem纪律.md`、`docs/adr/0003-场景色token破例.md`、`docs/adr/0005-移除3D回到纯DOM首屏.md`、`GLOSSARY.md`
 
 ---
 
@@ -16,7 +16,7 @@
 | 「不引入新色、不做 GSAP 动效」 | **新增三个场景色 token，只进 3D 材质**。见 ADR-0003 |
 | 「不做 stock 图」 | 仍然有效。店铺不使用任何外部图片素材 |
 | 「头部 / 正文 / footer 内边距全部 `px-4`」 | 仍然有效，且是首屏与内容区缝合的前提 |
-| 「首页为导览式落地（Wayfinding Landing）」 | **被 ADR-0001 取代**。首页改为 3D 店铺 |
+| 「首页为导览式落地（Wayfinding Landing）」 | **被 ADR-0001 取代**。首页改为店铺；ADR-0005 进一步把店铺首屏收敛为纯 DOM，不再使用 3D |
 
 实施时必须同时更新 `docs/ui-audit-design.md` 末尾补一行指向本文，否则半年后会有人照着旧 ADR 把首页改回 44rem。
 

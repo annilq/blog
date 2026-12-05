@@ -20,15 +20,11 @@ import { SITE_NAME } from "@/lib/site";
 import Clerk from "./Clerk";
 import ExhibitModal, { SHOP_OPEN_EXHIBIT_EVENT } from "./ExhibitModal";
 import RoomBackdrop from "./RoomBackdrop";
-import ShopScene from "./ShopScene";
-import "../../app/shop-3d.css";
 
 type ActiveExhibit = { exhibit: Exhibit; origin: HTMLElement | null };
 
 export default function ShopStage() {
   const [active, setActive] = useState<ActiveExhibit | null>(null);
-  // WebGL 真正 onCreated 才置位：在此之前 DOM 视觉必须原样可见（降级纪律）。
-  const [sceneReady, setSceneReady] = useState(false);
 
   const openFor = useCallback((id: string, origin: HTMLElement | null) => {
     const exhibit = exhibits.find((item) => item.id === id);
@@ -69,10 +65,9 @@ export default function ShopStage() {
   return (
     <>
       <div
-        className={`shop-stage${active ? " shop-stage--paused" : ""}${sceneReady ? " shop-stage--3d-ready" : ""}`}
+        className={`shop-stage${active ? " shop-stage--paused" : ""}`}
         data-shop-stage="true"
         data-scene-paused={active ? "true" : undefined}
-        data-shop-3d-ready={sceneReady ? "true" : undefined}
         aria-hidden="true"
       >
         {/* DOM 首屏整块保留：3D 就绪只淡出视觉（CSS opacity），节点从不卸载。 */}
@@ -111,7 +106,7 @@ export default function ShopStage() {
               ))}
             </div>
           ))}
-          <span className="nav-obj__label">{shopNav("shelf").label}</span>
+          <span className="nav-obj__label">{shopNav("shelf").shortLabel}</span>
         </Link>
 
         {/* 导航物件：便签墙 → 碎碎念 */}
@@ -124,7 +119,7 @@ export default function ShopStage() {
           {Array.from({ length: 6 }, (_, i) => (
             <i key={i} />
           ))}
-          <span className="nav-obj__label">{shopNav("notes").label}</span>
+          <span className="nav-obj__label">{shopNav("notes").shortLabel}</span>
         </Link>
 
         {/* 导航物件：书堆 → 书籍 */}
@@ -137,7 +132,7 @@ export default function ShopStage() {
           {Array.from({ length: 5 }, (_, i) => (
             <i key={i} />
           ))}
-          <span className="nav-obj__label">{shopNav("books").label}</span>
+          <span className="nav-obj__label">{shopNav("books").shortLabel}</span>
         </Link>
 
         <Clerk />
@@ -187,12 +182,6 @@ export default function ShopStage() {
         </Link>
 
           <div className="fade-bottom" />
-        </div>
-
-        {/* 3D 覆盖层：pointer-events:none，点击穿透到上面保留的 DOM 控件。
-            加载骨架与骨架淡出由 Scene 自己持有；WebGL 失败时这里为空。 */}
-        <div className="shop-3d-layer" data-shop-3d-layer="true">
-          <ShopScene onReady={() => setSceneReady(true)} focused={active !== null} />
         </div>
       </div>
 
