@@ -29,7 +29,9 @@ trap cleanup EXIT
 
 if ! curl -4 -fsS --max-time 25 "$URL" >/dev/null 2>&1; then
   echo ".. dev server not on :${PORT}, starting pnpm dev --port ${PORT}"
-  (cd "$ROOT" && pnpm dev --port "$PORT" --hostname 127.0.0.1) >"$DEV_LOG" 2>&1 &
+  # 本地无 Auth secret 时 SessionProvider 会不断 500，既污染截图也拖慢 headless Chrome。
+  # harness 只跑本地 DOM 断言，注入一个 dummy secret 让 /api/auth/session 正常返回即可。
+  (cd "$ROOT" && NEXTAUTH_SECRET=storefront-dom-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1) >"$DEV_LOG" 2>&1 &
   DEV_PID=$!
   STARTED=1
   ready=0
