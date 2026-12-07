@@ -11,44 +11,50 @@
 <!-- 店员图形复用：两屏共用一份手绘稿 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="clerk-art" viewBox="0 0 320 460">
-    <defs>
-      <linearGradient id="m-skin" x1=".2" y1="0" x2=".85" y2="1">
-        <stop offset="0" stop-color="var(--skin-a)"/><stop offset=".55" stop-color="var(--skin-b)"/><stop offset="1" stop-color="var(--skin-c)"/>
-      </linearGradient>
-      <linearGradient id="m-hair" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="var(--hair-a)"/><stop offset="1" stop-color="var(--hair-b)"/>
-      </linearGradient>
-      <linearGradient id="m-shirt" x1="0" y1="0" x2="1" y2=".7">
-        <stop offset="0" stop-color="var(--shirt-a)"/><stop offset=".5" stop-color="var(--shirt-b)"/><stop offset="1" stop-color="var(--shirt-c)"/>
-      </linearGradient>
-    </defs>
-    <ellipse cx="160" cy="452" rx="118" ry="14" fill="#000" opacity=".09"/>
-    <path d="M96 128 C92 58 120 26 160 26 C200 26 228 58 224 128 L222 176 C214 196 198 206 160 206 C122 206 106 196 98 176 Z" fill="url(#m-hair)"/>
-    <path d="M140 176 h40 v46 c0 12 -40 12 -40 0 z" fill="url(#m-skin)"/>
-    <path d="M160 204 C116 204 84 214 68 238 C54 260 48 320 46 460 H274 C272 320 266 260 252 238 C236 214 204 204 160 204 Z" fill="url(#m-shirt)"/>
-    <path d="M126 226 C136 240 184 240 194 226 L206 460 H114 Z" fill="#f5efe4"/>
-    <path d="M132 206 L160 232 L188 206 L176 200 L160 216 L144 200 Z" fill="#f7f2e8"/>
-    <path d="M72 236 C56 250 48 300 46 372 L64 376 C70 310 78 268 90 250 Z" fill="url(#m-shirt)"/>
-    <path d="M248 236 C264 250 272 300 274 372 L256 376 C250 310 242 268 230 250 Z" fill="url(#m-shirt)"/>
-    <ellipse cx="56" cy="378" rx="15" ry="10" fill="url(#m-skin)"/>
-    <ellipse cx="264" cy="378" rx="15" ry="10" fill="url(#m-skin)"/>
-    <ellipse cx="160" cy="112" rx="61" ry="70" fill="url(#m-skin)"/>
-    <ellipse cx="100" cy="118" rx="9" ry="14" fill="url(#m-skin)"/>
-    <ellipse cx="220" cy="118" rx="9" ry="14" fill="url(#m-skin)"/>
-    <ellipse cx="126" cy="136" rx="15" ry="8" fill="#d98a72" opacity=".16"/>
-    <ellipse cx="194" cy="136" rx="15" ry="8" fill="#d98a72" opacity=".16"/>
-    <path d="M126 92 q12 -7 24 -1" stroke="var(--hair-b)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".82"/>
-    <path d="M170 91 q12 -6 24 1" stroke="var(--hair-b)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".82"/>
-    <ellipse cx="138" cy="106" rx="7" ry="5" fill="#fff" opacity=".92"/>
-    <circle cx="138" cy="106" r="4.2" fill="#3a2c24"/><circle cx="139.4" cy="104.6" r="1.3" fill="#fff"/>
-    <path d="M130 104 q8 -7 16 0" stroke="#3a2c24" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <ellipse cx="182" cy="106" rx="7" ry="5" fill="#fff" opacity=".92"/>
-    <circle cx="182" cy="106" r="4.2" fill="#3a2c24"/><circle cx="183.4" cy="104.6" r="1.3" fill="#fff"/>
-    <path d="M174 104 q8 -7 16 0" stroke="#3a2c24" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M160 112 q-3 10 2 13" stroke="#a9765a" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    <path d="M149 142 q11 8 22 0" stroke="#9b5b4a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path d="M99 106 C94 54 122 28 160 28 C198 28 226 54 221 106 C216 82 206 70 194 64 C182 82 148 92 116 84 C108 92 103 100 99 106 Z" fill="url(#m-hair)"/>
-    <path d="M118 58 q34 -22 70 -6" stroke="#fff" stroke-opacity=".16" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <svg viewBox="0 0 320 460" role="img" aria-label="店员上半身">
+      <defs>
+        <linearGradient id="m-skin" x1=".2" y1="0" x2=".85" y2="1">
+          <stop offset="0" stop-color="var(--skin-a)"/><stop offset=".55" stop-color="var(--skin-b)"/><stop offset="1" stop-color="var(--skin-c)"/>
+        </linearGradient>
+        <linearGradient id="m-hair" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="var(--hair-a)"/><stop offset="1" stop-color="var(--hair-b)"/>
+        </linearGradient>
+        <linearGradient id="m-shirt" x1="0" y1="0" x2="1" y2=".7">
+          <stop offset="0" stop-color="var(--shirt-a)"/><stop offset=".5" stop-color="var(--shirt-b)"/><stop offset="1" stop-color="var(--shirt-c)"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="160" cy="452" rx="118" ry="14" fill="#000" opacity=".09"/>
+      <path d="M100 104 C94 48 124 20 160 20 C198 20 228 48 222 104 L218 124 C210 108 196 98 160 98 C124 98 110 108 102 124 Z" fill="url(#m-hair)"/>
+      <path d="M138 158 h44 v52 c0 12 -44 12 -44 0 z" fill="url(#m-skin)"/>
+      <path d="M138 158 h44 v18 c-12 8 -32 8 -44 0 z" fill="#000" opacity=".12"/>
+      <path d="M160 205 C112 205 78 216 60 240 C46 262 40 330 38 460 H282 C280 330 274 262 260 240 C242 216 208 205 160 205 Z" fill="url(#m-shirt)"/>
+      <path d="M124 228 C136 242 184 242 196 228 L208 460 H112 Z" fill="#f5efe4"/>
+      <path d="M128 207 L160 236 L192 207 L178 201 L160 218 L142 201 Z" fill="#f7f2e8"/>
+      <g class="clerk__arm"><path d="M72 236 C56 250 48 300 46 372 L64 376 C70 310 78 268 90 250 Z" fill="url(#m-shirt)"/><ellipse cx="56" cy="378" rx="15" ry="10" fill="url(#m-skin)"/></g>
+      <path d="M248 236 C264 250 272 300 274 372 L256 376 C250 310 242 268 230 250 Z" fill="url(#m-shirt)"/>
+      <ellipse cx="264" cy="378" rx="15" ry="10" fill="url(#m-skin)"/>
+      <path d="M104 92 C104 50 126 28 160 28 C194 28 216 50 216 92 L212 128 L198 154 L176 164 L144 164 L122 154 L108 128 Z" fill="url(#m-skin)"/>
+      <ellipse cx="102" cy="120" rx="10" ry="15" fill="url(#m-skin)"/>
+      <ellipse cx="218" cy="120" rx="10" ry="15" fill="url(#m-skin)"/>
+      <path d="M109 126 L122 154 L144 164 L176 164 L198 154 L211 126 C204 146 184 156 160 156 C136 156 116 146 109 126 Z" fill="url(#m-hair)" opacity=".2"/>
+      <path d="M148 139 q12 -4 24 0" stroke="url(#m-hair)" stroke-width="3" opacity=".16" fill="none" stroke-linecap="round"/>
+      <path d="M124 90 q14 -5 28 0" stroke="var(--hair-b)" stroke-width="4.2" stroke-linecap="round" fill="none" opacity=".88"/>
+      <path d="M168 90 q14 -5 28 0" stroke="var(--hair-b)" stroke-width="4.2" stroke-linecap="round" fill="none" opacity=".88"/>
+      <ellipse cx="138" cy="107" rx="6" ry="4.4" fill="#fff" opacity=".9"/>
+      <circle cx="138" cy="107" r="3.8" fill="#3a2c24"/><circle cx="139.2" cy="105.8" r="1" fill="#fff"/>
+      <path d="M131 105 q7 -6 14 0" stroke="#3a2c24" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="182" cy="107" rx="6" ry="4.4" fill="#fff" opacity=".9"/>
+      <circle cx="182" cy="107" r="3.8" fill="#3a2c24"/><circle cx="183.2" cy="105.8" r="1" fill="#fff"/>
+      <path d="M175 105 q7 -6 14 0" stroke="#3a2c24" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M160 112 L156 130 q4 5 10 0" stroke="#a9765a" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M146 143 q14 7 28 0" stroke="#9b5b4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M100 96 C96 46 124 22 160 22 C198 22 226 48 222 96 C212 76 200 64 186 60 C168 54 142 58 126 68 C114 76 106 86 100 96 Z" fill="url(#m-hair)"/>
+      <path d="M104 96 q-4 16 2 28 l7 -4 q-4 -12 -2 -24 Z" fill="url(#m-hair)"/>
+      <path d="M216 96 q4 16 -2 28 l-7 -4 q4 -12 2 -24 Z" fill="url(#m-hair)"/>
+      <path d="M124 50 l16 -12" stroke="#fff" stroke-opacity=".12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M150 42 l18 -10" stroke="#fff" stroke-opacity=".1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M180 46 l16 -8" stroke="#fff" stroke-opacity=".1" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>
   </symbol>
 </svg>
 
