@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>C · 杂志式单页</title>
+<link rel="stylesheet" href="directions.css">
+<style>
+  .hero { padding: 76px 0 82px; border-bottom: 1px solid rgb(var(--rule) / .18); }
+  .hero .kicker { font-size:.75rem; letter-spacing:.22em; color:rgb(var(--muted)); font-weight:600; }
+  .hero h1 { font-family:var(--font-serif); font-size:4.25rem; line-height:1.08; letter-spacing:-.02em; margin-top:18px; }
+  .hero h1 span { display:block; color:rgb(var(--wood-dark)); }
+  .hero .under { display:grid; grid-template-columns: 1.2fr .8fr; gap:56px; margin-top:34px; align-items:end; }
+  .hero .under p { font-size:1.125rem; line-height:1.8; }
+  .hero .meta-block { font-size:.8125rem; color:rgb(var(--muted)); }
+  .hero .meta-block div { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid rgb(var(--rule) / .12); }
+  .hero .meta-block b { color:rgb(var(--fg)); font-weight:600; }
+  .hero .cta { margin-top:30px; display:flex; gap:12px; align-items:center; }
+
+  .work { padding-top:58px; }
+  .row { display:grid; grid-template-columns: 56px 260px 1fr 180px 28px; gap:20px; align-items:center;
+    padding:22px 0; border-top:1px solid rgb(var(--rule) / .18); }
+  .row:last-child { border-bottom:1px solid rgb(var(--rule) / .18); }
+  .row .n { font-size:.8125rem; color:rgb(var(--muted)); letter-spacing:.1em; }
+  .row h3 { font-size:1.3125rem; line-height:1.4; }
+  .row p { font-size:.9375rem; color:rgb(var(--muted)); line-height:1.6; }
+  .row .tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .row .go { color:rgb(var(--link)); font-size:1rem; }
+  .row:hover h3 { color:rgb(var(--wood-dark)); }
+
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:72px; margin-top:72px; }
+  .two h2 { font-family:var(--font-serif); font-size:1.625rem; }
+  .two p { margin-top:14px; color:rgb(var(--muted)); }
+  .group { margin-top:18px; }
+  .group b { display:block; font-size:.75rem; letter-spacing:.12em; color:rgb(var(--muted)); margin-bottom:8px; }
+  .group .tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .signature { display:flex; align-items:center; gap:16px; margin-top:24px; }
+  .signature svg { width:64px; height:64px; border-radius:50%; background:rgb(var(--warm) / .3); }
+  .signature span { font-size:.8125rem; color:rgb(var(--muted)); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">One Piece</div>
+  <div class="top-right"><span><span class="status-dot"></span>开放合作中</span><a href="#contact">联系 →</a></div>
+</div>
+
+<main class="wrap">
+  <header class="hero">
+    <div class="kicker">刘强 · 前端开发 · PORTFOLIO / 2026</div>
+    <h1>把想法做成<span>能用的产品。</span></h1>
+    <div class="under">
+      <p>我做 Web 与 React Native，也碰过后端和边缘渲染。这里放着五个能说明我怎么思考、怎么落地的项目，以及现在可以怎么合作。</p>
+      <div>
+        <div class="meta-block">
+          <div><span>方向</span><b>前端 / 全栈</b></div>
+          <div><span>合作</span><b>远程全职 · 兼职 · 按项目</b></div>
+          <div><span>价格</span><b>面议</b></div>
+          <div><span>位置</span><b>南昌 · 可远程</b></div>
+        </div>
+        <div class="cta"><a class="btn primary" href="#work">浏览项目 ↓</a><a class="btn link" href="#contact">直接联系 →</a></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="work" id="work">
+    <div class="sec-label">01 / 精选项目</div>
+    <a class="row" href="#"><div class="n">01</div><h3>koduckya · Payload 版</h3><p>同一业务换一套栈：Payload CMS 3 + Next.js 16 + PostgreSQL 17，验证开发效率差异。</p><div class="tags"><span class="tag">Next.js</span><span class="tag">Payload</span></div><div class="go">↗</div></a>
+    <a class="row" href="#"><div class="n">02</div><h3>card-market</h3><p>卡牌交易平台原作，TanStack Start + Directus 11，中 / 日 / 英三语。</p><div class="tags"><span class="tag">TanStack</span><span class="tag">Directus</span></div><div class="go">↗</div></a>
+    <a class="row" href="#"><div class="n">03</div><h3>娃娃日常学习</h3><p>中小学错题复习 App，用 1/2/4/7/15 天间隔重复安排复习。</p><div class="tags"><span class="tag">Flutter</span><span class="tag">FastAPI</span></div><div class="go">↗</div></a>
+    <a class="row" href="#"><div class="n">04</div><h3>basketball-highlights</h3><p>篮球集锦站，Bun + Cloudflare Workers + Astro，边缘渲染。</p><div class="tags"><span class="tag">Bun</span><span class="tag">Workers</span></div><div class="go">↗</div></a>
+    <a class="row" href="#"><div class="n">05</div><h3>chat-ollama · ★ 4</h3><p>React Native 客户端，把本地 Ollama 模型装进口袋。</p><div class="tags"><span class="tag">React Native</span><span class="tag">Ollama</span></div><div class="go">↗</div></a>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>能力</h2>
+      <p>从界面到部署都能接，重点是 React 生态与工程化。</p>
+      <div class="group"><b>前端</b><div class="tags"><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">React Native</span><span class="tag">Next.js</span><span class="tag">Flutter</span></div></div>
+      <div class="group"><b>后端与数据</b><div class="tags"><span class="tag">Node</span><span class="tag">Python</span><span class="tag">PostgreSQL</span><span class="tag">FastAPI</span></div></div>
+      <div class="group"><b>工程化</b><div class="tags"><span class="tag">性能优化</span><span class="tag">Docker</span><span class="tag">边缘渲染</span></div></div>
+    </div>
+    <div id="contact">
+      <h2>关于与联系</h2>
+      <p>我是刘强，前端开发，在南昌，做远程。希望找到能长期投入的项目——不是按小时卖时间，而是一起把产品做出来。</p>
+      <div class="group"><b>邮箱</b><div class="meta">anniliuq@gmail.com</div></div>
+      <div class="group"><b>微信</b><div class="meta">annilq</div></div>
+      <div class="group"><b>现在</b><div class="meta">远程全职 / 兼职 / 按项目合作 · 价格面议</div></div>
+      <div class="cta"><a class="btn primary" href="mailto:anniliuq@gmail.com">发邮件联系</a></div>
+      <div class="signature">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="rgb(var(--warm) / .35)"/><path d="M18 26 C18 12 24 8 32 8 C40 8 46 12 46 26 L43 32 L40 38 L32 38 L24 38 L21 32 Z" fill="#e9c4a4"/><path d="M18 26 C18 12 24 8 32 8 C40 8 46 12 46 26 C42 18 38 16 32 16 C26 16 22 18 18 26 Z" fill="#2f2622"/><path d="M24 34 q8 4 16 0" stroke="#9b5b4a" stroke-width="1.6" fill="none"/><path d="M14 64 C16 48 22 44 32 44 C42 44 48 48 50 64 Z" fill="#2b5b98"/></svg>
+        <span>刘强 · One Piece</span>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="foot"><span>杂志式单页 · 信息优先，无场景隐喻</span><span>最克制，也最像一份正式作品集</span></div>
+</body>
+</html>

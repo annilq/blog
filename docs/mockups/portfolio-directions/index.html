@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>首页优化方向 · 三版对比</title>
+<link rel="stylesheet" href="directions.css">
+<style>
+  body { padding: 52px 28px 72px; }
+  h1 { font-size:1.625rem; letter-spacing:-.015em; }
+  .sub { margin-top:8px; color:rgb(var(--muted)); }
+  .note { margin-top:22px; padding:14px 18px; border-radius:4px; background:rgb(var(--warm) / .12); border:1px solid rgb(var(--warm) / .42); font-size:.9375rem; color:rgb(var(--muted)); }
+  .note b { color:rgb(var(--fg)); }
+  .grid { margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:22px; }
+  .card { display:block; border:1px solid rgb(var(--rule) / .16); border-radius:5px; overflow:hidden; background:rgb(var(--surface)); }
+  .card:hover { border-color:rgb(var(--wood) / .8); }
+  .card img { width:100%; display:block; border-bottom:1px solid rgb(var(--rule) / .12); }
+  .card .body { padding:16px 18px 20px; }
+  .card .letter { font-size:.75rem; letter-spacing:.16em; color:rgb(var(--wood-dark)); font-weight:600; }
+  .card h2 { margin-top:5px; font-size:1.0625rem; }
+  .card p { margin-top:7px; font-size:.8125rem; color:rgb(var(--muted)); line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>首页优化方向 · 三版对比</h1>
+  <p class="sub">同一批真实项目与联系方式，三种信息架构。点开可看完整 HTML。</p>
+  <div class="note"><b>怎么看</b>：A 把作品放首屏，B 保留店铺但降噪，C 是杂志式单页。三版都只用于选方向，确认后再改真实首页。</div>
+
+  <div class="grid">
+    <a class="card" href="A-作品优先.html">
+      <img src="A-作品优先.png" alt="A 作品优先">
+      <div class="body">
+        <div class="letter">A · 推荐</div>
+        <h2>作品优先</h2>
+        <p>身份 + 可用状态 + 两个按钮开场，紧接着五张可读的项目卡片。店铺只留一点氛围与小立绘。</p>
+      </div>
+    </a>
+    <a class="card" href="B-店铺降噪.html">
+      <img src="B-店铺降噪.png" alt="B 店铺降噪">
+      <div class="body">
+        <div class="letter">B · 折中</div>
+        <h2>店铺降噪</h2>
+        <p>保留房间、柜台与店员，但展品卡片放大、导航加文字标签、技能板收窄，降低解码成本。</p>
+      </div>
+    </a>
+    <a class="card" href="C-杂志式单页.html">
+      <img src="C-杂志式单页.png" alt="C 杂志式单页">
+      <div class="body">
+        <div class="letter">C · 最克制</div>
+        <h2>杂志式单页</h2>
+        <p>无场景隐喻：大标题、编号项目行、分组能力、关于与联系。最像正式作品集。</p>
+      </div>
+    </a>
+  </div>
+</div>
+</body>
+</html>

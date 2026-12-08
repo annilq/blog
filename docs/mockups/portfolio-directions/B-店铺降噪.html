@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>B · 店铺降噪</title>
+<link rel="stylesheet" href="directions.css">
+<style>
+  .stage { position: relative; height: 560px; overflow: hidden; border-radius: 6px;
+    background: linear-gradient(180deg, #f7f1e8 0%, #eee4d4 58%, #d9c4a8 100%);
+    border: 1px solid rgb(var(--rule) / .14); }
+  .stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:80px;
+    background: linear-gradient(180deg, transparent, rgb(var(--bg))); pointer-events:none; }
+  .sign { position:absolute; left:50%; top:22px; transform:translateX(-50%);
+    padding:8px 24px; background:linear-gradient(160deg, rgb(var(--wood) / .95), rgb(var(--wood-dark)));
+    color:#fffaf2; font-family:var(--font-serif); letter-spacing:.2em; font-weight:600; border-radius:2px; }
+  .skillband { position:absolute; left:50%; top:88px; transform:translateX(-50%); width:62%;
+    padding:10px 14px; background:rgb(217 198 166 / .9); border:1px solid rgb(var(--wood-dark) / .28);
+    border-radius:3px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .skillband .lb { font-size:.75rem; letter-spacing:.12em; font-weight:600; color:rgb(var(--shadow) / .72); }
+  .skillband .tag { background:#fffdf8; border-color:#e8e0d2; color:rgb(var(--fg)); }
+  .prop { position:absolute; display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .prop .art { width:96px; height:86px; border-radius:3px; display:flex; align-items:center; justify-content:center;
+    background:rgb(var(--wood) / .42); border:1px solid rgb(var(--wood-dark) / .22); font-size:1.6rem; }
+  .prop .cap { font-size:.8125rem; color:rgb(var(--muted)); }
+  .prop.shelf { left:4%; top:70px; }
+  .prop.notes { left:4%; top:228px; }
+  .prop.books { right:4%; top:70px; }
+  .clerk { position:absolute; left:13%; top:150px; width:96px; }
+  .clerk svg { width:100%; display:block; }
+  .counter { position:absolute; left:0; right:0; top:390px; height:170px; }
+  .counter .top { height:36px; background:linear-gradient(180deg, rgb(var(--wood) / .98), rgb(var(--wood-dark) / .92));
+    clip-path:polygon(4% 0,96% 0,100% 100%,0 100%); }
+  .counter .face { height:134px; background:linear-gradient(180deg, rgb(var(--wood-dark) / .9), rgb(var(--wood-dark) / .62));
+    border-top:1px solid rgb(0 0 0 / .18); }
+  .cards { position:absolute; left:9%; right:5%; top:298px; display:grid; grid-template-columns:repeat(5,1fr); gap:12px; z-index:2; }
+  .card { background:#fffdf8; border:1px solid #ddd3c1; border-bottom:3px solid rgb(var(--wood));
+    border-radius:3px; padding:12px 12px 14px; min-height:112px; box-shadow:0 8px 16px -10px rgb(var(--shadow) / .5); }
+  .card .n { font-size:.75rem; letter-spacing:.12em; color:rgb(var(--muted)); }
+  .card h3 { font-size:.9375rem; line-height:1.35; margin-top:8px; min-height:2.7em; }
+  .card p { font-size:.75rem; color:rgb(var(--muted)); margin-top:6px; line-height:1.45; }
+  .card .star { float:right; font-size:.6875rem; background:rgb(var(--warm)); padding:1px 5px; border-radius:2px; }
+  .badge { position:absolute; left:2%; top:348px; z-index:3; width:58px; padding:8px 4px; text-align:center;
+    background:#fffdf8; border:1px solid #ddd3c1; border-radius:3px; font-size:.8125rem; }
+  .badge i { display:block; width:18px; height:18px; border-radius:50%; margin:0 auto 5px; background:rgb(var(--warm)); }
+  .bubble { position:fixed; right:18px; bottom:18px; height:48px; padding:0 18px; border-radius:24px;
+    background:rgb(var(--surface)); border:1px solid rgb(var(--rule) / .28); color:rgb(var(--link));
+    display:flex; align-items:center; font-size:.9375rem; font-weight:600; box-shadow:0 8px 20px -10px rgb(var(--shadow) / .5); }
+  .intro { display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-top:48px; align-items:start; }
+  .intro h2 { font-size:1.625rem; }
+  .intro p { margin-top:12px; color:rgb(var(--muted)); }
+  .entries { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:18px; }
+  .entries a { padding:14px; border:1px solid rgb(var(--rule) / .14); border-radius:4px; background:rgb(var(--warm) / .08); }
+  .entries b { display:block; font-size:.9375rem; }
+  .entries span { font-size:.75rem; color:rgb(var(--muted)); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">One Piece</div>
+  <div class="top-right"><span><span class="status-dot"></span>可接受合作</span><a href="#contact">联系我 →</a></div>
+</div>
+
+<main class="wrap">
+  <div class="sec-label">店铺首屏 / 场景化入口，但每个物件都有文字标签</div>
+  <section class="stage">
+    <div class="sign">One Piece</div>
+    <div class="skillband">
+      <span class="lb">能力</span>
+      <span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">React Native</span>
+      <span class="tag">Node</span><span class="tag">Python</span><span class="tag">工程化</span>
+    </div>
+
+    <div class="prop shelf"><div class="art">▤</div><span class="cap">文章</span></div>
+    <div class="prop notes"><div class="art">▦</div><span class="cap">碎碎念</span></div>
+    <div class="prop books"><div class="art">▥</div><span class="cap">书籍</span></div>
+
+    <div class="clerk" aria-hidden="true">
+      <svg viewBox="0 0 160 190">
+        <path d="M50 52 C50 22 68 14 80 14 C92 14 110 22 110 52 L107 66 L103 78 L96 86 L64 86 L57 78 L53 66 Z" fill="#e9c4a4"/>
+        <path d="M50 52 C50 22 68 14 80 14 C92 14 110 22 110 52 C104 38 96 32 80 32 C64 32 56 38 50 52 Z" fill="#2f2622"/>
+        <path d="M56 60 L64 86 L96 86 L104 60 C98 74 90 78 80 78 C70 78 62 74 56 60 Z" fill="#2f2622" opacity=".18"/>
+        <path d="M64 54 q8 -3 14 0" stroke="#2f2622" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M82 54 q8 -3 14 0" stroke="#2f2622" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="71" cy="63" r="2.4" fill="#3a2c24"/><circle cx="89" cy="63" r="2.4" fill="#3a2c24"/>
+        <path d="M71 74 q9 4 18 0" stroke="#9b5b4a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M36 190 C40 144 54 116 80 116 C106 116 120 144 124 190 Z" fill="#2b5b98"/>
+        <path d="M68 124 L80 136 L92 124 L87 121 L80 127 L73 121 Z" fill="#f7f2e8"/>
+      </svg>
+    </div>
+
+    <div class="badge"><i></i>关于</div>
+
+    <div class="cards">
+      <div class="card"><div class="n">01</div><h3>koduckya · Payload 版</h3><p>同业务第二套技术栈</p></div>
+      <div class="card"><div class="n">02</div><h3>card-market</h3><p>TanStack + Directus</p></div>
+      <div class="card"><div class="n">03</div><h3>娃娃日常学习</h3><p>Flutter + FastAPI</p></div>
+      <div class="card"><div class="n">04</div><h3>basketball-highlights</h3><p>Bun + CF Workers</p></div>
+      <div class="card"><div class="n">05</div><h3>chat-ollama <span class="star">★4</span></h3><p>React Native + Ollama</p></div>
+    </div>
+
+    <div class="counter"><div class="top"></div><div class="face"></div></div>
+  </section>
+
+  <section class="intro">
+    <div>
+      <h2>做过什么</h2>
+      <p>五个项目覆盖交易平台、教育 App、边缘渲染与本地大模型客户端。每个都能点开看应用场景、技术栈与源码。</p>
+      <p>现在找一份能长期投入的远程工作，或者目标明确的项目合作。</p>
+    </div>
+    <div>
+      <div class="sec-label">其他入口</div>
+      <div class="entries">
+        <a href="#"><b>文章</b><span>Web / RN / 工程化</span></a>
+        <a href="#"><b>碎碎念</b><span>短句与想法</span></a>
+        <a href="#"><b>书籍</b><span>在读与笔记</span></a>
+        <a href="#"><b>关于</b><span>经历与联系</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact-strip" id="contact">
+    <div><div class="t4">远程全职 / 兼职 / 按项目合作</div><div class="meta">价格面议 · anniliuq@gmail.com · 微信 annilq</div></div>
+    <a class="btn primary" href="mailto:anniliuq@gmail.com">发邮件联系</a>
+  </section>
+</main>
+<div class="bubble">联系我</div>
+<div class="foot"><span>保留店铺氛围，但所有入口都有文字标签</span><span>相比现状：展品卡片更大、装饰更少</span></div>
+</body>
+</html>
