@@ -1,0 +1,401 @@
+/* ============================================================
+   作品优先首页 · 视觉层（direction A）
+   ------------------------------------------------------------
+   纪律：DOM UI 只用语义 token（--background / --surface / --surface-muted /
+   --foreground / --muted / --rule / --link），深浅主题自动跟着走。
+   ADR-0003 的唯一例外：精选卡片可用 --shop-warm 10% 的暖色底 —— 这是首页
+   展品卡片的授权 tint，不应扩散到按钮 / 联系条 / 能力区。
+   字号严格落在 title-1..4 / body / meta / caption，最小 13px（.8125rem）。
+   ============================================================ */
+
+:root {
+  --pf-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+}
+
+.pf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+/* ---------- 顶栏 ---------- */
+.pf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 26px 22px;
+  border-bottom: 1px solid rgb(var(--rule) / 0.12);
+}
+.pf-brand {
+  font-family: var(--pf-serif);
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.pf-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+}
+.pf-status {
+  display: inline-flex;
+  align-items: center;
+  color: rgb(var(--muted));
+}
+.pf-status__dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #4a9d6a;
+  flex: none;
+}
+.pf-topbar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding-inline: 6px;
+  color: rgb(var(--link));
+  font-weight: 600;
+  text-decoration: none;
+}
+.pf-topbar__link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Hero ---------- */
+.pf-hero {
+  display: grid;
+  grid-template-columns: 1.55fr 0.45fr;
+  gap: 48px;
+  align-items: center;
+  padding-block: 58px 70px;
+}
+.pf-overline {
+  margin: 0;
+  font-size: 0.8125rem; /* caption，13px 地板 */
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.pf-hero h1 {
+  margin: 18px 0 0;
+  font-family: var(--pf-serif);
+  font-size: 2.25rem; /* title-1 */
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.pf-hero h1 em {
+  font-style: normal;
+  color: rgb(var(--link));
+}
+.pf-lead {
+  margin: 22px 0 0;
+  max-width: 34em;
+  font-size: 1.0625rem; /* body */
+  line-height: 1.8;
+  color: rgb(var(--muted));
+}
+.pf-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 22px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+}
+.pf-facts b {
+  margin-right: 6px;
+  color: rgb(var(--foreground));
+  font-weight: 600;
+}
+.pf-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+/* ---------- 按钮：强调色只用 --link ---------- */
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1px solid rgb(var(--rule) / 0.24);
+  border-radius: 4px;
+  background: rgb(var(--surface));
+  color: rgb(var(--foreground));
+  font-family: inherit;
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pf-btn:hover {
+  border-color: rgb(var(--link) / 0.5);
+  color: rgb(var(--link));
+  text-decoration: none;
+}
+.pf-btn--primary {
+  background: rgb(var(--link));
+  border-color: rgb(var(--link));
+  /* --background 在浅色是白、深色是黑：主按钮文字在两套主题里都压得住 --link。 */
+  color: rgb(var(--background));
+}
+.pf-btn--primary:hover {
+  background: rgb(var(--link) / 0.9);
+  color: rgb(var(--background));
+}
+
+/* ---------- 装饰立绘 ---------- */
+.pf-avatar {
+  padding: 22px 18px;
+  border: 1px solid rgb(var(--rule) / 0.16);
+  border-radius: 6px;
+  background: rgb(var(--surface));
+  text-align: center;
+}
+.pf-avatar svg {
+  display: block;
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  margin-inline: auto;
+}
+.pf-avatar__role {
+  margin-top: 12px;
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.pf-avatar__cap {
+  margin-top: 4px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  color: rgb(var(--muted));
+}
+
+/* ---------- 段落标签 ---------- */
+.pf-sec-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.pf-sec-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--rule) / 0.16);
+}
+
+/* ---------- 五张项目卡片 ---------- */
+.pf-work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 190px;
+  padding: 24px;
+  border: 1px solid rgb(var(--rule) / 0.16);
+  border-radius: 5px;
+  background: rgb(var(--surface));
+  color: rgb(var(--foreground));
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.pf-card:hover {
+  border-color: rgb(var(--link) / 0.6);
+  transform: translateY(-2px);
+}
+.pf-card:focus-visible {
+  outline: 2px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+/* ADR-0003 授权例外：首页展品卡片的暖色底，8–10% 不透明度。 */
+.pf-card--featured {
+  grid-column: 1 / -1;
+  background: rgb(var(--shop-warm) / 0.1);
+  border-color: rgb(var(--shop-warm) / 0.55);
+}
+.pf-card--featured .pf-card__name {
+  font-size: 1.625rem; /* title-2 */
+  line-height: 1.35;
+}
+.pf-card__n {
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  color: rgb(var(--muted));
+}
+.pf-card__name {
+  margin-top: 12px;
+  font-size: 1.3125rem; /* title-3 */
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+  overflow-wrap: anywhere;
+}
+.pf-card__desc {
+  margin-top: 8px;
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+.pf-card__star {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: rgb(var(--muted));
+}
+.pf-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.pf-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid rgb(var(--rule) / 0.12);
+  border-radius: 3px;
+  background: rgb(var(--surface-muted));
+  color: rgb(var(--muted));
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+}
+
+/* ---------- 能力 ---------- */
+.pf-capabilities {
+  margin-top: 56px;
+}
+.pf-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.pf-cap h3 {
+  margin: 0 0 10px;
+  font-size: 0.8125rem; /* caption */
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.pf-cap .pf-card__tags {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* ---------- 联系条：语义色，不借场景色 ---------- */
+.pf-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 56px;
+  margin-bottom: 24px;
+  padding: 24px 26px;
+  border: 1px solid rgb(var(--rule) / 0.16);
+  border-radius: 4px;
+  background: rgb(var(--surface));
+}
+.pf-contact__title {
+  margin: 0;
+  font-size: 1.0625rem; /* title-4 */
+  line-height: 1.6;
+  font-weight: 600;
+  color: rgb(var(--foreground));
+}
+.pf-contact__meta {
+  margin: 6px 0 0;
+  font-size: 0.9375rem; /* meta */
+  line-height: 1.6;
+  color: rgb(var(--muted));
+}
+
+/* ---------- 375px：单列、可读、可点 ---------- */
+@media (max-width: 760px) {
+  .pf-wrap {
+    padding-inline: 20px;
+  }
+  .pf-topbar {
+    padding-block: 18px 14px;
+  }
+  .pf-topbar__right {
+    gap: 10px;
+  }
+  .pf-hero {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-block: 36px 48px;
+  }
+  .pf-avatar {
+    max-width: 320px;
+    margin-inline: auto;
+  }
+  .pf-work-grid {
+    grid-template-columns: 1fr;
+  }
+  .pf-card--featured {
+    grid-column: auto;
+  }
+  .pf-card {
+    min-height: 0;
+    padding: 20px;
+  }
+  .pf-capabilities {
+    margin-top: 44px;
+  }
+  .pf-cap-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .pf-contact {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 44px;
+  }
+  .pf-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-card {
+    transition: none;
+  }
+}

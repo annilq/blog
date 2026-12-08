@@ -2,7 +2,8 @@
 <html lang="zh">
 <head>
   <meta charset="utf-8">
-  <title>dark mode harness</title>
+  <title>dark mode harness（已废弃）</title>
+  <!-- 旧店铺首屏夹具：新首页深色断言已迁到 verify-dark-mode.sh 的线上 CDP 检查。 -->
   <script>
     /* 让整页就是被测量的主题：与真实 next-themes 一样把属性写在 <html> 上，
        这样 html[data-joy-color-scheme="dark"] 的优先级规则也能被覆盖到。 */
@@ -11,10 +12,8 @@
       document.documentElement.setAttribute('data-joy-color-scheme', theme === 'dark' ? 'dark' : 'light');
     })();
   </script>
-  <!-- 与真实站点的加载顺序一致：layout 的全局样式（含契约 + 夜间层）先，页面材质层后。 -->
+  <!-- 与真实站点的加载顺序一致：layout 的全局样式（含契约 + 夜间层）先；旧店铺材质层已删除。 -->
   <link rel="stylesheet" href="../app/globals.css">
-  <link rel="stylesheet" href="../app/shop-stage.css">
-  <link rel="stylesheet" href="../components/shop/below-fold.css">
   <!-- 真实站点由 Tailwind 的 @apply bg-background 给 body 上色；file:// 下 @apply
        不生效，这里用同一条语义 token 复刻，才能验接缝两端确实同色。 -->
   <style>body { margin: 0; background-color: rgb(var(--background)); }</style>

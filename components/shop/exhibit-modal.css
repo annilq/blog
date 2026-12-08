@@ -252,7 +252,8 @@
 .ex-modal__btn--primary {
   background: rgb(var(--link));
   border-color: rgb(var(--link));
-  color: #fff;
+  /* 深色下 --link 是浅蓝，白字会掉到 1.85:1；用 --background 让文字随主题翻面。 */
+  color: rgb(var(--background));
 }
 .ex-modal__btn[disabled] {
   opacity: 0.5;

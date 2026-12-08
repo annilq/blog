@@ -11,27 +11,43 @@ PORT=3104
 BASE="http://127.0.0.1:${PORT}"
 FIXTURE="file://${ROOT}/scripts/contact-bubble-fixture.html"
 DEV_LOG="/tmp/contact-bubble-dev-${PORT}.log"
-# Chrome 公共参数：无沙箱/禁共享内存避免 headless 偶发卡死；虚拟时间预算让页面尽快就绪。
-CHROME_FLAGS=(--headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --virtual-time-budget=5000)
+UDIR="$(mktemp -d /tmp/contact-bubble-chrome.XXXXXX)"
+# Chrome 公共参数：独立 profile 避免复用用户正在跑的 Chrome；无沙箱/禁共享内存避免偶发卡死。
+CHROME_FLAGS=(--headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --user-data-dir="$UDIR" --virtual-time-budget=5000)
+
+cleanup() {
+  pids="$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)"
+  [ -n "$pids" ] && kill $pids 2>/dev/null || true
+  rm -rf "$UDIR"
+}
+trap cleanup EXIT
 
 chrome_dump() { "${CHROME}" "${CHROME_FLAGS[@]}" --dump-dom "$1" 2>/dev/null; }
 chrome_shot() { "${CHROME}" "${CHROME_FLAGS[@]}" --screenshot="$1" --window-size=1440,900 "$2" 2>/dev/null; }
 
 lines=""
 
+# 与其余 harness 同一约定：开跑前清掉共享 .next 的残留 dev server，且全程 127.0.0.1。
+echo "== 清理共享 .next 的 harness dev server（3102–3112） =="
+for p in 3102 3103 3104 3105 3106 3107 3112; do
+  pids="$(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$pids" ]; then echo "[setup] kill port $p: $pids"; kill $pids 2>/dev/null || true; fi
+done
+sleep 1
+
 # 若 3104 未监听就自己起 dev server；已在跑则复用（不抢占别人的进程）。
 started=0
-if ! curl -fsS -o /dev/null "${BASE}/" 2>/dev/null; then
-  echo "[setup] starting: pnpm dev --port ${PORT}"
-  ( cd "$ROOT" && pnpm dev --port "$PORT" >"$DEV_LOG" 2>&1 ) &
+if ! curl -4 -fsS --max-time 3 -o /dev/null "${BASE}/" 2>/dev/null; then
+  echo "[setup] starting: NEXTAUTH_SECRET=contact-bubble-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
+  ( cd "$ROOT" && NEXTAUTH_SECRET=contact-bubble-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1 >"$DEV_LOG" 2>&1 ) &
   started=1
   for _ in $(seq 1 120); do
-    if curl -fsS -o /dev/null "${BASE}/" 2>/dev/null; then break; fi
+    if curl -4 -fsS --max-time 3 -o /dev/null "${BASE}/" 2>/dev/null; then break; fi
     sleep 1
   done
 fi
 
-if ! curl -fsS -o /dev/null "${BASE}/" 2>/dev/null; then
+if ! curl -4 -fsS --max-time 3 -o /dev/null "${BASE}/" 2>/dev/null; then
   echo "FAIL dev server unreachable at ${BASE} (see ${DEV_LOG})"
   lines="FAIL dev server"
 else

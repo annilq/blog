@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>storefront DOM harness</title>
-  <!-- 与页面同一份契约层 + 场景样式，直接以 file:// 读取，不经过 Next 构建 -->
+  <title>storefront DOM harness（已废弃）</title>
+  <!-- 旧店铺首屏夹具：新首页结构断言已迁到 verify-storefront-dom.sh 的线上 CDP/DOM 检查。 -->
   <link rel="stylesheet" href="../app/shop-contract.css">
-  <link rel="stylesheet" href="../app/shop-stage.css">
   <!-- --background 定义在 app/globals.css（fixture 不经过 Tailwind 构建），这里补一份等值声明 -->
   <style>:root{--background:255 255 255}html,body{margin:0}</style>
 </head>

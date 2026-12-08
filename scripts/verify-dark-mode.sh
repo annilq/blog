@@ -1,224 +1,195 @@
 #!/usr/bin/env bash
-# 深色模式「换灯光不换模型」回归基线（ticket 06）
+# 主题可读性回归基线（direction A）
 # ---------------------------------------------------------------
-# 红→绿都跑同一条命令：自起（或复用）3106 上的 pnpm dev，再用系统 Chrome 的
-# --dump-dom 断言真实 / 页在两种主题下的 DOM，用 file:// fixture 断言计算样式
-# 与几何；--screenshot 留视觉证据。不引入测试框架，不做像素 diff。
-#
-# 主题开关（本机实测）：next-themes attribute="data-joy-color-scheme" 跟随
-# prefers-color-scheme。Chrome headless 里 --force-dark-mode → dark，
-# --blink-settings=preferredColorScheme=1 → light（0 是 dark）。fixture 直接把
-# 属性写到 <html>，与 next-themes 的落点一致，所以不需要 Chrome 参与。
+# 作品集首页全靠语义 token 上色，深浅切换不应出现「半明半暗」接缝。
+# 唯一接缝：headless Chrome CDP，真读计算样式并算 WCAG 对比度。不做像素 diff。
+# 127.0.0.1 only、dummy NEXTAUTH_SECRET、端口 3106、开跑前清 3102–3112。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=3106
 BASE="http://127.0.0.1:${PORT}"
-FIXTURE="file://${ROOT}/scripts/dark-mode-fixture.html"
 DEV_LOG="/tmp/dark-mode-dev-${PORT}.log"
 UDIR="$(mktemp -d /tmp/dark-mode-chrome.XXXXXX)"
-DEV_PID=""
-STARTED=0
-fail=0
+DEV_PID=""; STARTED=0
 
 cleanup() {
   if [ "$STARTED" = "1" ] && [ -n "$DEV_PID" ]; then kill "$DEV_PID" 2>/dev/null || true; fi
-  rm -rf "$UDIR" "$TMPDIR_WORK"
+  rm -rf "$UDIR"
 }
 trap cleanup EXIT
-TMPDIR_WORK="$(mktemp -d /tmp/dark-mode-data.XXXXXX)"
-LIGHT_DOM="$TMPDIR_WORK/light-dom.html"
-DARK_DOM="$TMPDIR_WORK/dark-dom.html"
-LIGHT_KV="$TMPDIR_WORK/light-kv.txt"
-DARK_KV="$TMPDIR_WORK/dark-kv.txt"
 
-ok()   { echo "PASS $1"; }
-bad()  { echo "FAIL $1"; fail=1; }
-need() { if grep -q "$1" "$2"; then ok "$3"; else bad "$3"; fi; }
-none() { if grep -q "$1" "$2"; then bad "$3"; else ok "$3"; fi; }
-kv()   { grep -m1 "^$1=" "$2" | sed "s/^$1=//" || true; }
-check(){ if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 ($2 != $3)"; fi; }
-num()  { awk "BEGIN{print ($1)}" 2>/dev/null || echo 0; }
+echo "== 清理共享 .next 的 harness dev server（3102–3112） =="
+for p in 3102 3103 3104 3105 3106 3107 3112; do
+  pids="$(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$pids" ]; then echo "[setup] kill port $p: $pids"; kill $pids 2>/dev/null || true; fi
+done
+sleep 1
 
-if [ ! -x "$CHROME" ]; then
-  echo "FAIL headless Chrome not found at $CHROME"
-  exit 1
-fi
-
-# ---- setup: 自起 dev server（带 next-auth 需要的假 secret） ----
-if ! curl -4 -fsS --max-time 5 "$BASE/" >/dev/null 2>&1; then
-  echo ".. dev server not on :${PORT}, starting pnpm dev --port ${PORT}"
+if ! curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then
+  echo "[setup] NEXTAUTH_SECRET=dark-mode-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
   (cd "$ROOT" && NEXTAUTH_SECRET=dark-mode-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1) >"$DEV_LOG" 2>&1 &
-  DEV_PID=$!
-  STARTED=1
+  DEV_PID=$!; STARTED=1
   ready=0
   for _ in $(seq 1 120); do
-    if curl -4 -fsS --max-time 5 "$BASE/" >/dev/null 2>&1; then ready=1; break; fi
+    if curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then ready=1; break; fi
     sleep 1
   done
-  if [ "$ready" != "1" ]; then
-    echo "FAIL dev server did not become ready on :${PORT}"
-    tail -40 "$DEV_LOG" 2>/dev/null || true
-    exit 1
-  fi
+  if [ "$ready" != "1" ]; then echo "FAIL dev server did not become ready at ${BASE}"; tail -40 "$DEV_LOG" 2>/dev/null || true; exit 1; fi
 fi
-echo ".. dev server reachable at ${BASE}"
+echo "[setup] dev server reachable at ${BASE}"
 
-# Chrome 在此机解析 localhost 会走 ::1 卡住，所以一律用 IPv4 字面量。
-CHROME_FLAGS=(--headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --virtual-time-budget=8000 --window-size=1440,900)
-chrome_dump() { "${CHROME}" "${CHROME_FLAGS[@]}" --user-data-dir="$UDIR" "$@" 2>/dev/null; }
-dump_fixture() {
-  "${CHROME}" --headless --disable-gpu --no-sandbox --disable-dev-shm-usage \
-    --user-data-dir="$UDIR" --virtual-time-budget=4000 \
-    --dump-dom "${FIXTURE}?theme=$1" 2>/dev/null \
-    | grep '^HARNESS-KV|' | sed 's/^HARNESS-KV|//; s#</pre>.*##' >"$2"
-}
+if [ ! -x "$CHROME" ]; then echo "FAIL headless Chrome not found at $CHROME"; exit 1; fi
 
-echo "== 真实 / 页：两种主题的 DOM =="
-chrome_dump --blink-settings=preferredColorScheme=1 --dump-dom "$BASE/" >"$LIGHT_DOM"
-chrome_dump --force-dark-mode --dump-dom "$BASE/" >"$DARK_DOM"
+node - "$BASE" "$CHROME" "$ROOT" <<'NODE'
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const [base, chrome, root] = process.argv.slice(2);
+const port = 9800 + (process.pid % 100);
+const profile = `/tmp/dark-theme-cdp-${process.pid}`;
+const proc = spawn(chrome, [
+  '--headless', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars',
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'
+], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fail = 0;
+const ok = label => console.log('PASS ' + label);
+const bad = (label, detail) => { console.log('FAIL ' + label + (detail !== undefined ? ' :: ' + JSON.stringify(detail) : '')); fail = 1; };
+const check = (cond, label, detail) => cond ? ok(label) : bad(label, detail);
+const parse = css => {
+  const v = (css || '').match(/[\d.]+/g) || [];
+  return { r: Number(v[0]) || 0, g: Number(v[1]) || 0, b: Number(v[2]) || 0, a: v.length > 3 ? Number(v[3]) : 1 };
+};
+const lum = css => {
+  const c = typeof css === 'string' ? parse(css) : css;
+  if (!c) return null;
+  const ch = [c.r, c.g, c.b].map(x => {
+    x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+};
+const ratio = (fg, bg) => {
+  const a = lum(fg), b = lum(bg);
+  if (a === null || b === null) return null;
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
 
-need 'data-joy-color-scheme="light"' "$LIGHT_DOM" "浅色主题属性写在 <html>（prefers-color-scheme=light）"
-need 'data-joy-color-scheme="dark"' "$DARK_DOM" "深色主题属性写在 <html>（--force-dark-mode）"
-for f in "$LIGHT_DOM" "$DARK_DOM"; do
-  label="light"; [ "$f" = "$DARK_DOM" ] && label="dark"
-  need 'data-shop-stage="true"' "$f" "[$label] 店铺首屏舞台存在"
-  need 'data-clerk="true"' "$f" "[$label] 店员存在"
-  need 'data-below-fold="true"' "$f" "[$label] 下方 DOM 区存在"
-  n_ex="$(grep -o 'data-exhibit-id="' "$f" | wc -l | tr -d ' ')"
-  [ "$n_ex" = "5" ] && ok "[$label] 恰好五件展品 (count=$n_ex)" || bad "[$label] 恰好五件展品 (count=$n_ex)"
-  none '商品' "$f" "[$label] 无禁用术语「商品」"
-done
-ids_light="$(grep -o 'data-exhibit-id="[^"]*"' "$LIGHT_DOM" | sort | tr '\n' ',')"
-ids_dark="$(grep -o 'data-exhibit-id="[^"]*"' "$DARK_DOM" | sort | tr '\n' ',')"
-check "五件展品 id 在深浅主题完全一致（模型没换）" "$ids_dark" "$ids_light"
+(async () => {
+  let target;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' });
+      if (r.ok) { target = await r.json(); break; }
+    } catch (e) {}
+    await sleep(200);
+  }
+  if (!target) throw new Error('CDP target unavailable');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  let id = 0; const pending = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  };
+  await new Promise(r => ws.onopen = r);
+  const send = (method, params = {}) => new Promise(res => {
+    const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const evaluate = async expr => {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.text);
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+  const setTheme = async theme => {
+    await send('Page.enable');
+    await send('Page.navigate', { url: `${base}/` });
+    await sleep(3500);
+    await evaluate(`localStorage.setItem('theme','${theme}')`);
+    await send('Page.reload', { ignoreCache: true });
+    await sleep(4500);
+  };
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
-echo "== fixture：计算样式 / 几何（跨主题比较） =="
-dump_fixture light "$LIGHT_KV"
-dump_fixture dark "$DARK_KV"
-if [ ! -s "$LIGHT_KV" ] || [ ! -s "$DARK_KV" ]; then
-  bad "fixture 产出 HARNESS-KV 行"
-  echo ".. light KV:"; head -40 "$LIGHT_KV" 2>/dev/null || true
-  echo ".. dark KV:"; head -40 "$DARK_KV" 2>/dev/null || true
-else
-  ok "fixture 产出 HARNESS-KV 行 ($(wc -l < "$LIGHT_KV" | tr -d ' ') / $(wc -l < "$DARK_KV" | tr -d ' '))"
-fi
+  const metricsExpr = `(() => {
+    const parseCss = css => {
+      const v = (css || '').match(/[\\d.]+/g) || [];
+      return { r: Number(v[0]) || 0, g: Number(v[1]) || 0, b: Number(v[2]) || 0, a: v.length > 3 ? Number(v[3]) : 1 };
+    };
+    const rootBg = () => {
+      const h = getComputedStyle(document.documentElement).backgroundColor;
+      if (h !== 'rgba(0, 0, 0, 0)' && h !== 'transparent') return parseCss(h);
+      return parseCss(getComputedStyle(document.body).backgroundColor);
+    };
+    const bgOf = el => {
+      const cs = getComputedStyle(el);
+      const own = cs.backgroundColor;
+      const parent = el.parentElement ? bgOf(el.parentElement) : rootBg();
+      if (own === 'rgba(0, 0, 0, 0)' || own === 'transparent') return parent;
+      const c = parseCss(own);
+      if (c.a >= 1) return c;
+      return { r: c.r * c.a + parent.r * (1 - c.a),
+               g: c.g * c.a + parent.g * (1 - c.a),
+               b: c.b * c.a + parent.b * (1 - c.a), a: 1 };
+    };
+    const str = c => 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')';
+    const c = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).color : null; };
+    const b = sel => { const e = document.querySelector(sel); return e ? str(bgOf(e)) : null; };
+    const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const whiteSections = Array.from(document.querySelectorAll('[data-portfolio-home] section, [data-portfolio-home] > header'))
+      .filter(e => /rgba\\(255, 255, 255|rgb\\(255, 255, 255/.test(getComputedStyle(e).backgroundColor)).length;
+    return JSON.stringify({
+      theme: document.documentElement.getAttribute('data-joy-color-scheme'),
+      htmlBg, bodyBg, whiteSections,
+      bubble: !!document.querySelector('[data-contact-bubble]'),
+      bubbleColor: c('[data-contact-bubble]'),
+      heroTitle: { fg: c('.pf-hero h1'), bg: b('.pf-hero') },
+      heroLead: { fg: c('.pf-lead'), bg: b('.pf-hero') },
+      heroEm: { fg: c('.pf-hero h1 em'), bg: b('.pf-hero') },
+      cardName: { fg: c('.pf-card__name'), bg: b('.pf-card') },
+      cardDesc: { fg: c('.pf-card__desc'), bg: b('.pf-card') },
+      featured: { fg: c('.pf-card--featured .pf-card__name'), bg: b('.pf-card--featured') },
+      capTag: { fg: c('.pf-cap .pf-tag'), bg: b('.pf-cap .pf-tag') },
+      contactTitle: { fg: c('.pf-contact__title'), bg: b('.pf-contact') },
+      contactMeta: { fg: c('.pf-contact__meta'), bg: b('.pf-contact') },
+      btn: { fg: c('.pf-btn--primary'), bg: b('.pf-btn--primary') },
+      cards: document.querySelectorAll('[data-portfolio-card]').length,
+      bodyText: document.body.innerText
+    });
+  })()`;
 
-# 1) 灯光 rig 的 token 在两套主题里都存在且方向翻转。
-for t in key-light-x key-light-y cast-shadow-x cast-shadow-y window-beam; do
-  l="$(kv "$t" "$LIGHT_KV")"; d="$(kv "$t" "$DARK_KV")"
-  if [ -n "$l" ] && [ -n "$d" ]; then ok "灯光 rig token $t 两主题均有值"; else bad "灯光 rig token $t 两主题均有值 (L='$l' D='$d')"; fi
-done
-lx="$(kv key-light-x "$LIGHT_KV" | tr -dc '0-9.')"; dx="$(kv key-light-x "$DARK_KV" | tr -dc '0-9.')"
-if [ -n "$lx" ] && [ -n "$dx" ] && [ "$(num "$lx < 30")" = "1" ] && [ "$(num "$dx > 70")" = "1" ]; then
-  ok "主光从左上移到右上 (x: ${lx}% → ${dx}%)"
-else
-  bad "主光从左上移到右上 (x: '${lx}' → '${dx}')"
-fi
-cx_l="$(kv cast-shadow-x "$LIGHT_KV")"; cx_d="$(kv cast-shadow-x "$DARK_KV")"
-if [ "$(num "${cx_l%px} > 0")" = "1" ] && [ "$(num "${cx_d%px} < 0")" = "1" ]; then
-  ok "投影方向翻转（右下 → 左下: ${cx_l} → ${cx_d}）"
-else
-  bad "投影方向翻转（右下 → 左下: '${cx_l}' → '${cx_d}'）"
-fi
-lb_d="$(kv light-layer-bg "$DARK_KV")"
-if printf '%s' "$lb_d" | grep -q "${dx}%"; then ok "深色光池位置由 rig token 驱动"; else bad "深色光池位置由 rig token 驱动 ($lb_d)"; fi
-wb_l="$(kv window-beam "$LIGHT_KV")"; wb_d="$(kv window-beam "$DARK_KV")"
-[ "$wb_l" = "none" ] && ok "白天没有橱窗光束" || bad "白天没有橱窗光束 ($wb_l)"
-printf '%s' "$wb_d" | grep -q 'gradient' && ok "夜间橱窗光束存在" || bad "夜间橱窗光束存在 ($wb_d)"
-after_d="$(kv light-layer-after-bg "$DARK_KV")"
-printf '%s' "$after_d" | grep -q 'gradient' && ok "橱窗光束真的应用到了灯光层" || bad "橱窗光束真的应用到了灯光层 ($after_d)"
+  for (const theme of ['light', 'dark']) {
+    console.log(`== ${theme} 主题：可读性 / 无接缝 ==`);
+    await setTheme(theme);
+    const m = JSON.parse(await evaluate(metricsExpr));
+    check(m.theme === theme, `${theme} 主题属性写在 <html>`, m.theme);
+    check(m.htmlBg === m.bodyBg || m.htmlBg === 'rgba(0, 0, 0, 0)', `[${theme}] body 与 html 同底色（无半明半暗接缝）`, { html: m.htmlBg, body: m.bodyBg });
+    check(m.whiteSections === 0, `[${theme}] 首页各区无写死白底`, m.whiteSections);
+    check(m.cards === 5 && !/商品|不单卖|不是展品/.test(m.bodyText), `[${theme}] 五张卡片且无禁用文案`);
+    check(m.bubble === true, `[${theme}] 联系气泡常驻`);
+    const targets = [
+      ['Hero 标题', m.heroTitle], ['Hero 正文', m.heroLead], ['Hero 强调', m.heroEm],
+      ['卡片标题', m.cardName], ['卡片描述', m.cardDesc], ['精选卡标题', m.featured],
+      ['能力标签', m.capTag], ['联系条标题', m.contactTitle], ['联系条说明', m.contactMeta],
+      ['主按钮', m.btn],
+    ];
+    for (const [label, pair] of targets) {
+      const r = ratio(pair.fg, pair.bg);
+      check(r !== null && r >= 4.5, `[${theme}] ${label} 对比度 ≥ 4.5:1`, { fg: pair.fg, bg: pair.bg, ratio: r && Number(r.toFixed(2)) });
+    }
+    const bub = ratio(m.bubbleColor, m.bodyBg);
+    check(bub !== null && bub >= 3, `[${theme}] 气泡图标对比度 ≥ 3:1`, { fg: m.bubbleColor, bg: m.bodyBg, ratio: bub && Number(bub.toFixed(2)) });
+    const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    fs.writeFileSync(`${root}/scripts/dark-mode-${theme}.png`, Buffer.from(shot.result.data, 'base64'));
+  }
+  console.log('[setup] screenshots: scripts/dark-mode-{light,dark}.png');
 
-# 2) 材质：墙地压暗，深浅取值不同。
-for t in --shop-wall-a --shop-floor-a --shop-wood-top --shop-warm --shop-shadow; do
-  l="$(kv "$t" "$LIGHT_KV")"; d="$(kv "$t" "$DARK_KV")"
-  if [ -n "$l" ] && [ -n "$d" ] && [ "$l" != "$d" ]; then ok "材质 token $t 深浅不同 ($l → $d)"; else bad "材质 token $t 深浅不同 ('$l' → '$d')"; fi
-done
-
-# 3) 纸牌：浅底深字在两套主题都成立；墙上标签用独立的浅墨。
-l_ink="$(kv --shop-ink "$LIGHT_KV")"; d_ink="$(kv --shop-ink "$DARK_KV")"
-l_ink_lum="$(num "$(echo "$l_ink" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-d_ink_lum="$(num "$(echo "$d_ink" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-if [ "$(num "$l_ink_lum < 100")" = "1" ] && [ "$(num "$d_ink_lum < 100")" = "1" ]; then
-  ok "纸牌 ink 两主题都是深墨 (${l_ink_lum%.*} / ${d_ink_lum%.*})"
-else
-  bad "纸牌 ink 两主题都是深墨 ($l_ink / $d_ink)"
-fi
-for f in "$LIGHT_KV" "$DARK_KV"; do
-  label="light"; [ "$f" = "$DARK_KV" ] && label="dark"
-  paper="$(kv --shop-paper "$f")"
-  pl="$(num "$(echo "$paper" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-  [ "$(num "$pl > 200")" = "1" ] && ok "[$label] 纸牌仍是浅底 (L=${pl%.*})" || bad "[$label] 纸牌仍是浅底 ($paper)"
-  pin="$(kv paper-ink-color "$f" | sed 's/[^0-9,.]//g')"
-  pin_lum="$(num "$(echo "$pin" | awk -F, '{print .2126*$1+.7152*$2+.0722*$3}')")"
-  [ "$(num "$pin_lum < 100")" = "1" ] && ok "[$label] 展品名计算色是深墨 (L=${pin_lum%.*})" || bad "[$label] 展品名计算色是深墨 ($pin)"
-done
-d_wallink="$(kv --shop-wall-ink "$DARK_KV")"
-d_walllum="$(num "$(echo "$d_wallink" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-if [ "$(num "$d_walllum > 140")" = "1" ] && [ "$d_wallink" != "$d_ink" ]; then
-  ok "墙上标签用独立浅墨角色 (${d_walllum%.*})"
-else
-  bad "墙上标签用独立浅墨角色 ($d_wallink / $d_ink)"
-fi
-
-# 4) 黄铜与招牌：夜间保留高光。
-b_l="$(kv --shop-brass-hi "$LIGHT_KV")"; b_d="$(kv --shop-brass-hi "$DARK_KV")"
-b_l_lum="$(num "$(echo "$b_l" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-b_d_lum="$(num "$(echo "$b_d" | awk '{print .2126*$1+.7152*$2+.0722*$3}')")"
-if [ "$(num "$b_d_lum > 180")" = "1" ] && [ "$(num "$b_d_lum >= $b_l_lum")" = "1" ]; then
-  ok "黄铜高光夜间保留 (${b_l_lum%.*} → ${b_d_lum%.*})"
-else
-  bad "黄铜高光夜间保留 ($b_l → $b_d)"
-fi
-stand_d="$(kv brass-stand-bg "$DARK_KV")"
-if printf '%s' "$stand_d" | grep -q 'rgb(240, 212, 156)'; then ok "黄铜支架用 brass-hi 高光"; else bad "黄铜支架用 brass-hi 高光 ($stand_d)"; fi
-glint_l="$(kv brass-stand-filter "$LIGHT_KV")"; glint_d="$(kv brass-stand-filter "$DARK_KV")"
-[ "$glint_d" != "$glint_l" ] && ok "夜间黄铜有额外高光" || bad "夜间黄铜有额外高光 ($glint_l / $glint_d)"
-sign_l="$(kv signboard-bg "$LIGHT_KV")"; sign_d="$(kv signboard-bg "$DARK_KV")"
-[ "$sign_d" != "$sign_l" ] && ok "招牌在夜间保留/增加 glint" || bad "招牌在夜间保留/增加 glint"
-
-# 5) 布光副证：店员暖光勾边、接触阴影偏移、卡片投影方向。
-f_l="$(kv clerk-filter "$LIGHT_KV")"; f_d="$(kv clerk-filter "$DARK_KV")"
-[ "$f_l" = "none" ] && printf '%s' "$f_d" | grep -q 'drop-shadow' \
-  && ok "夜间店员得到暖光勾边（几何不变）" || bad "夜间店员得到暖光勾边 ('$f_l' / '$f_d')"
-sl_l="$(kv exhibit-shadow-left "$LIGHT_KV" | tr -dc '0-9.\-')"; sl_d="$(kv exhibit-shadow-left "$DARK_KV" | tr -dc '0-9.\-')"
-if [ -n "$sl_l" ] && [ -n "$sl_d" ] && [ "$(num "$sl_d < $sl_l")" = "1" ]; then
-  ok "接触阴影转向左下 (${sl_l}px → ${sl_d}px)"
-else
-  bad "接触阴影转向左下 ('$sl_l' → '$sl_d')"
-fi
-card_l="$(kv exhibit-card-shadow "$LIGHT_KV")"; card_d="$(kv exhibit-card-shadow "$DARK_KV")"
-if [ "$card_d" != "$card_l" ] && printf '%s' "$card_d" | grep -qE 'rgba\(18, 14, 11[^)]*\) -[0-9]'; then
-  ok "纸牌投影在夜间翻向左下"
-else
-  bad "纸牌投影在夜间翻向左下 ($card_l / $card_d)"
-fi
-
-# 6) 接缝：场景渐隐终点与下方内容区、body 同色。
-for f in "$LIGHT_KV" "$DARK_KV"; do
-  label="light"; [ "$f" = "$DARK_KV" ] && label="dark"
-  below="$(kv below-bg "$f")"; body="$(kv body-bg "$f")"; fade="$(kv fade-bg-image "$f")"
-  check "[$label] 下方内容区与 body 同底色" "$below" "$body"
-  if printf '%s' "$fade" | grep -q "$below"; then ok "[$label] 场景渐隐终点 = 下方底色"; else bad "[$label] 场景渐隐终点 = 下方底色 ($fade / $below)"; fi
-done
-[ "$(kv below-bg "$DARK_KV")" != "$(kv below-bg "$LIGHT_KV")" ] \
-  && ok "接缝底色深浅确实不同" || bad "接缝底色深浅确实不同"
-
-# 7) 几何 / 内容：换灯不换模型。
-for t in clerk-rect counter-rect exhibit-rects exhibit-count exhibit-names; do
-  check "几何/内容 $t 两主题一致" "$(kv "$t" "$DARK_KV")" "$(kv "$t" "$LIGHT_KV")"
-done
-
-# ---- 截图证据：真实首页两种主题 ----
-chrome_shot() { "${CHROME}" "${CHROME_FLAGS[@]}" --user-data-dir="$UDIR" "$1" --screenshot="$2" "$BASE/" >/dev/null 2>&1; }
-chrome_shot --blink-settings=preferredColorScheme=1 "${ROOT}/scripts/dark-mode-light.png"
-chrome_shot --force-dark-mode "${ROOT}/scripts/dark-mode-dark.png"
-echo ".. screenshots: scripts/dark-mode-{light,dark}.png"
-
-if [ "$fail" = "1" ]; then
-  echo "== 深色模式: FAIL =="
-  exit 1
-fi
-echo "== 深色模式: PASS =="
+  ws.close(); proc.kill();
+  console.log(fail ? 'CDP_FAILURES=1' : 'CDP_FAILURES=0');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('[cdp] ' + e.message); proc.kill(); process.exit(1); });
+NODE
+if [ $? -ne 0 ]; then echo "== 主题可读性: FAIL =="; exit 1; fi
+echo "== 主题可读性: PASS =="
 exit 0

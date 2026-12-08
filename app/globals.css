@@ -2,9 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 @import "./shop-contract.css";
-@import "./shop-dark.css";
 @import "./markdown.css";
-@import "./shop-mobile.css";
 
 /*
  * 字体栈只在这里定义一次。

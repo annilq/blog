@@ -1,178 +1,169 @@
 #!/usr/bin/env bash
-# 工单 07 · 移动端 375px 适配回归基线
+# 375px 移动端回归基线（direction A）
 # ---------------------------------------------------------------
-# 红→绿都跑同一条命令：先起（或复用）3107 上的 pnpm dev，再用系统 Chrome
-# 的 --dump-dom 做计算样式 / 几何断言，--screenshot 留视觉证据。
-# · file:// fixture：用固定 375×800 容器把几何钉死（CLI 视口被夹到 500px，
-#   仍在 640px 断点内，媒体查询与真机一致），断言柜台 47%、双列货架、气泡、
-#   触控目标、无横向溢出、底部 sheet、减弱动效、下方 44rem 两列。
-# · 线上 /：断言真实组件里五件展品 / 导航物件 / 气泡 / 店员招手标记存在。
-# 不引入测试框架，不做像素 diff。
-# 注意：不能开 pipefail —— grep -q 命中即退出会让 printf 收到 SIGPIPE。
-set -u
+# 唯一接缝：headless Chrome CDP 的 Emulation.setDeviceMetricsOverride（真 375px，
+# 不是 CLI --window-size 被夹到的 500px）。断言单列、五张卡片可扫读、触控目标
+# ≥50px、无横向溢出、展品面板为底部 sheet。不做像素 diff。
+# 127.0.0.1 only、dummy NEXTAUTH_SECRET、端口 3107、开跑前清 3102–3112。
+set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=3107
 BASE="http://127.0.0.1:${PORT}"
-FIXTURE="file://${ROOT}/scripts/mobile-fixture.html"
-DEV_LOG=/tmp/mobile-dev-${PORT}.log
-STARTED=0
-DEV_PID=""
+DEV_LOG="/tmp/mobile-dev-${PORT}.log"
 UDIR="$(mktemp -d /tmp/mobile-chrome.XXXXXX)"
-CHROME_FLAGS=(--headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --user-data-dir="$UDIR" --virtual-time-budget=8000)
+DEV_PID=""; STARTED=0
 
 cleanup() {
-  if [ "$STARTED" = "1" ] && [ -n "$DEV_PID" ]; then
-    kill "$DEV_PID" 2>/dev/null || true
-  fi
+  if [ "$STARTED" = "1" ] && [ -n "$DEV_PID" ]; then kill "$DEV_PID" 2>/dev/null || true; fi
   rm -rf "$UDIR"
 }
 trap cleanup EXIT
 
-chrome_dump() { "${CHROME}" "${CHROME_FLAGS[@]}" --window-size=500,800 --dump-dom "$1" 2>/dev/null; }
-chrome_shot() { "${CHROME}" "${CHROME_FLAGS[@]}" --screenshot="$1" --window-size="$2" "$3" 2>/dev/null; }
+echo "== 清理共享 .next 的 harness dev server（3102–3112） =="
+for p in 3102 3103 3104 3105 3106 3107 3112; do
+  pids="$(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$pids" ]; then echo "[setup] kill port $p: $pids"; kill $pids 2>/dev/null || true; fi
+done
+sleep 1
 
-fail=0
-ok()   { echo "PASS $1"; }
-bad()  { echo "FAIL $1"; fail=1; }
-need() { if printf '%s' "$1" | grep -q "$2"; then ok "$3"; else bad "$3"; fi; }
-fixture_lines() {
-  local lines mode="$1"
-  lines="$(chrome_dump "$FIXTURE" \
-    | grep -E '^[[:space:]]*(PASS|FAIL) ' | sed 's/^[[:space:]]*//; s#</pre>##' || true)"
-  if [ -z "$lines" ]; then
-    bad "fixture(${mode}) 未产出 PASS/FAIL 行"
-    return
-  fi
-  printf '%s\n' "$lines"
-  if printf '%s\n' "$lines" | grep -q '^FAIL '; then fail=1; fi
-}
-
-if [ ! -x "$CHROME" ]; then
-  echo "FAIL headless Chrome not found at $CHROME"
-  exit 1
-fi
-
-if ! curl -4 -fsS --max-time 3 "${BASE}/" >/dev/null 2>&1; then
-  echo "[setup] starting: NEXTAUTH_SECRET=mobile-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
-  ( cd "$ROOT" && NEXTAUTH_SECRET=mobile-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1 ) >"$DEV_LOG" 2>&1 &
-  DEV_PID=$!
-  STARTED=1
+if ! curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then
+  echo "[setup] NEXTAUTH_SECRET=mobile-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
+  (cd "$ROOT" && NEXTAUTH_SECRET=mobile-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1) >"$DEV_LOG" 2>&1 &
+  DEV_PID=$!; STARTED=1
   ready=0
   for _ in $(seq 1 120); do
-    if curl -4 -fsS --max-time 3 "${BASE}/" >/dev/null 2>&1; then ready=1; break; fi
+    if curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then ready=1; break; fi
     sleep 1
   done
-  if [ "$ready" != "1" ]; then
-    echo "FAIL dev server did not become ready at ${BASE}"
-    tail -40 "$DEV_LOG" 2>/dev/null || true
-    exit 1
-  fi
+  if [ "$ready" != "1" ]; then echo "FAIL dev server did not become ready at ${BASE}"; tail -40 "$DEV_LOG" 2>/dev/null || true; exit 1; fi
 fi
 echo "[setup] dev server reachable at ${BASE}"
 
-echo "== 夹具：375px 计算样式 / 几何（file://，视口 500×800 触发移动断点） =="
-fixture_lines normal
+if [ ! -x "$CHROME" ]; then echo "FAIL headless Chrome not found at $CHROME"; exit 1; fi
 
-echo "== 夹具：prefers-reduced-motion: reduce =="
-REDUCED_FLAGS=("${CHROME_FLAGS[@]}" --force-prefers-reduced-motion=reduce)
-SAVED_FLAGS=("${CHROME_FLAGS[@]}")
-CHROME_FLAGS=("${REDUCED_FLAGS[@]}")
-reduced="$(chrome_dump "$FIXTURE" | grep -E '^[[:space:]]*(PASS|FAIL) ' | sed 's/^[[:space:]]*//; s#</pre>##' || true)"
-CHROME_FLAGS=("${SAVED_FLAGS[@]}")
-if [ -z "$reduced" ]; then
-  bad "fixture(reduced) 未产出 PASS/FAIL 行"
-else
-  printf '%s\n' "$reduced" | grep -E '减弱动效|FAIL ' || true
-  if printf '%s\n' "$reduced" | grep -q '^FAIL '; then fail=1; fi
-  if ! printf '%s\n' "$reduced" | grep -q '^PASS 减弱动效下店员保持静态'; then
-    bad "减弱动效断言未运行"
-  fi
-fi
-
-echo "== 线上真实组件（/ @ 3107） =="
-dom="$(chrome_dump "${BASE}/")"
-tries=0
-while ! printf '%s' "$dom" | grep -q 'data-shop-stage="true"' && [ "$tries" -lt 3 ]; do
-  sleep 1
-  dom="$(chrome_dump "${BASE}/")"
-  tries=$((tries + 1))
-done
-
-need "$dom" 'data-shop-stage="true"' "线上渲染店铺首屏"
-ex_count="$(printf '%s' "$dom" | grep -o 'data-exhibit-id="[^"]*"' | sort -u | wc -l | tr -d ' ')"
-if [ "$ex_count" = "5" ]; then ok "线上恰好五件展品"; else bad "线上恰好五件展品 (${ex_count})"; fi
-for nav in shelf notes books badge; do
-  need "$dom" "data-nav-object=\"${nav}\"" "线上导航物件 ${nav}"
-done
-need "$dom" 'data-contact-bubble' "线上联系气泡存在"
-need "$dom" 'data-clerk-wave="done"' "店员入场招手一次（线上标记）"
-if printf '%s' "$dom" | grep -q '商品'; then bad "无禁用术语「商品」"; else ok "无禁用术语「商品」"; fi
-
-echo "== 截图（人工 read_image 查看，非像素 diff） =="
-echo "[notice] CLI Chrome 的 --window-size=375 会被夹到 ~500px，截图不是真 375px；几何断言以 fixture 的固定 375 容器为准。"
-chrome_shot "${ROOT}/scripts/mobile-storefront.png" 500,800 "${BASE}/"
-chrome_shot "${ROOT}/scripts/mobile-sheet.png" 500,800 "${BASE}/?exhibit=card-market-nextjs"
-chrome_shot "${ROOT}/scripts/mobile-fixture.png" 500,800 "$FIXTURE"
-echo "[setup] screenshots: scripts/mobile-{storefront,sheet,fixture}.png"
-
-echo "== 真 375×800 截图（CDP Emulation.setDeviceMetricsOverride） =="
-REAL_SHOT="${ROOT}/scripts/mobile-real375.png"
-if node -e 'if (typeof WebSocket === "undefined") process.exit(1)' 2>/dev/null; then
-  if node - "${BASE}/" "$REAL_SHOT" <<'NODE'
+node - "$BASE" "$CHROME" "$ROOT" <<'NODE'
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
-const [url, out] = process.argv.slice(2);
-const port = 9400 + (process.pid % 100);
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ['--headless','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars',
-   `--remote-debugging-port=${port}`, `--user-data-dir=/tmp/mobile-cdp-${process.pid}`, 'about:blank'],
-  { stdio: 'ignore' });
+const [base, chrome, root] = process.argv.slice(2);
+const port = 9900 + (process.pid % 100);
+const profile = `/tmp/mobile-cdp-${process.pid}`;
+const proc = spawn(chrome, [
+  '--headless', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars',
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'
+], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fail = 0;
+const ok = label => console.log('PASS ' + label);
+const bad = (label, detail) => { console.log('FAIL ' + label + (detail !== undefined ? ' :: ' + JSON.stringify(detail) : '')); fail = 1; };
+const check = (cond, label, detail) => cond ? ok(label) : bad(label, detail);
+
 (async () => {
   let target;
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 60; i++) {
     try {
-      const r = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' });
+      const r = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' });
       if (r.ok) { target = await r.json(); break; }
     } catch (e) {}
     await sleep(200);
   }
   if (!target) throw new Error('CDP target unavailable');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  let id = 0; const pend = new Map();
+  let id = 0; const pending = new Map();
   ws.onmessage = ev => {
     const m = JSON.parse(ev.data);
-    if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
   };
   await new Promise(r => ws.onopen = r);
   const send = (method, params = {}) => new Promise(res => {
-    const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
+    const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
   });
-  await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true });
-  await send('Page.navigate', { url });
-  await sleep(6000);
-  const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  fs.writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
-  const m = await send('Runtime.evaluate', {
-    expression: 'JSON.stringify({w:innerWidth,h:innerHeight})', returnByValue: true
-  });
-  console.log('[cdp] viewport=' + m.result.result.value);
-  ws.close(); chrome.kill();
-})().catch(e => { console.error('[cdp] ' + e.message); chrome.kill(); process.exit(1); });
-NODE
-  then ok "真 375×800 截图（scripts/mobile-real375.png）"
-  else echo "[skip] CDP 截图不可用；几何断言仍以 fixture 固定 375 容器为准"
-  fi
-else
-  echo "[skip] Node 无内置 WebSocket；CDP 截图跳过"
-fi
+  const evaluate = async expr => {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.text);
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+  const goto = async url => { await send('Page.enable'); await send('Page.navigate', { url }); await sleep(5000); };
 
-if [ "$fail" = "1" ]; then
-  echo "== 移动端 375px: FAIL =="
-  exit 1
-fi
-echo "== 移动端 375px: PASS =="
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true });
+  await goto(`${base}/`);
+
+  const m = JSON.parse(await evaluate(`(() => {
+    const hero = document.querySelector('.pf-hero');
+    const grid = document.querySelector('.pf-work-grid');
+    const cards = Array.from(document.querySelectorAll('[data-portfolio-card]'));
+    const tappable = Array.from(document.querySelectorAll('.pf-btn, .pf-topbar__link, a[href^="mailto:"], [data-portfolio-card], [data-contact-bubble]'));
+    const rects = cards.map(e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, h: r.height, w: r.width }; });
+    const tap = tappable.filter(e => e.getClientRects().length > 0)
+      .map(e => { const r = e.getBoundingClientRect(); return { sel: e.getAttribute('data-contact-bubble') !== null ? 'bubble' : (e.className || e.tagName), h: r.height }; });
+    const small = Array.from(document.querySelectorAll('[data-portfolio-home] *')).filter(e => {
+      if (!e.getClientRects().length) return false;
+      const hasText = Array.prototype.some.call(e.childNodes, n => n.nodeType === 3 && n.textContent.trim());
+      if (!hasText) return false;
+      const px = parseFloat(getComputedStyle(e).fontSize);
+      return !isNaN(px) && px < 13;
+    }).map(e => (e.className || e.tagName) + '=' + getComputedStyle(e).fontSize);
+    return JSON.stringify({
+      innerW: innerWidth, scrollW: document.documentElement.scrollWidth,
+      heroCols: getComputedStyle(hero).gridTemplateColumns.split(' ').length,
+      gridCols: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      avatarTop: document.querySelector('.pf-avatar').getBoundingClientRect().top,
+      heroTextBottom: document.querySelector('.pf-hero h1').getBoundingClientRect().bottom,
+      rects, tap, small,
+      bubble: !!document.querySelector('[data-contact-bubble]'),
+      bodyText: document.body.innerText
+    });
+  })()`));
+
+  console.log('== 375px 布局 ==');
+  check(m.innerW === 375, 'CDP 视口确为 375px', m.innerW);
+  check(m.scrollW <= m.innerW + 1, '375px 无横向溢出', { scrollW: m.scrollW, innerW: m.innerW });
+  check(m.heroCols === 1 && m.avatarTop >= m.heroTextBottom, 'Hero 单列：立绘在文字下方', { cols: m.heroCols, avatarTop: m.avatarTop, textBottom: m.heroTextBottom });
+  check(m.gridCols === 1, '项目卡片单列', m.gridCols);
+  check(m.rects.length === 5, '五张卡片全部在 DOM', m.rects.length);
+  check(m.rects.every(r => r.left >= -1 && r.right <= m.innerW + 1 && r.w > 0),
+    '五张卡片都在视口内、可读可扫', m.rects.map(r => [Math.round(r.left), Math.round(r.right)]));
+  check(m.rects.every((r, i) => i === 0 || r.top > m.rects[i - 1].top), '五张卡片纵向依次排列', m.rects.map(r => Math.round(r.top)));
+  check(m.small.length === 0, '首页可见文字计算字号 ≥ 13px', m.small.slice(0, 8));
+  const short = m.tap.filter(t => t.h < 50);
+  check(short.length === 0, '所有按钮 / 卡片 / 气泡触控目标 ≥ 50px', short.slice(0, 8));
+  check(m.bubble === true, '375px 联系气泡常驻');
+  check(!/商品|不单卖|不是展品/.test(m.bodyText), '375px 无禁用文案');
+
+  // 首屏视图（点击卡片前）：用于人工查看 Hero 在 375px 的排版。
+  const topShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(`${root}/scripts/mobile-real375-top.png`, Buffer.from(topShot.result.data, 'base64'));
+
+  console.log('== 375px 面板底部 sheet ==');
+  await evaluate(`(() => { const c = document.querySelector('[data-portfolio-card]'); c.focus(); c.click(); })()`);
+  let opened = false;
+  for (let i = 0; i < 40; i++) { if (await evaluate(`!!document.querySelector('[data-exhibit-modal="true"]')`)) { opened = true; break; } await sleep(150); }
+  check(opened, '点击卡片打开面板');
+  if (opened) {
+    // 面板有 0.32s 的 rise-in 动画，等动画落定再量几何，避免量到 translateY(100%) 的起始帧。
+    await sleep(700);
+    const sheet = JSON.parse(await evaluate(`(() => {
+      const p = document.querySelector('.ex-modal__panel'); const r = p.getBoundingClientRect(); const cs = getComputedStyle(p);
+      return JSON.stringify({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, innerW: innerWidth, innerH: innerHeight, radius: cs.borderTopLeftRadius });
+    })()`));
+    check(Math.abs(sheet.left) < 2 && Math.abs(sheet.right - sheet.innerW) < 2 && Math.abs(sheet.bottom - sheet.innerH) < 2 && sheet.top > 0,
+      '面板贴底、铺满宽度（底部 sheet）', sheet);
+    check(parseFloat(sheet.radius) >= 18, 'sheet 顶部圆角保留', sheet.radius);
+  }
+
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
+  for (let i = 0; i < 40; i++) { if (!(await evaluate(`!!document.querySelector('[data-exhibit-modal="true"]')`))) break; await sleep(150); }
+  const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(`${root}/scripts/mobile-real375.png`, Buffer.from(shot.result.data, 'base64'));
+  console.log('[setup] screenshot: scripts/mobile-real375.png');
+
+  ws.close(); proc.kill();
+  console.log(fail ? 'CDP_FAILURES=1' : 'CDP_FAILURES=0');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('[cdp] ' + e.message); proc.kill(); process.exit(1); });
+NODE
+if [ $? -ne 0 ]; then echo "== 375px 移动端: FAIL =="; exit 1; fi
+echo "== 375px 移动端: PASS =="
 exit 0

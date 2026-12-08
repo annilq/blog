@@ -1,177 +1,212 @@
 #!/usr/bin/env bash
-# 展品 Modal 五段结构回归基线（ticket 03）
+# 作品优先首页 · 展品面板回归基线（direction A）
 # ---------------------------------------------------------------
-# 红→绿都跑同一条命令：先起（或复用）3103 上的 pnpm dev，再用系统 Chrome
-# 的 --dump-dom 断言真实渲染 DOM、用 --screenshot 留视觉证据。
-# · file:// fixture 跑计算样式 / 几何 / 三条关闭路径 / 焦点陷阱（模拟点击真实按钮）。
-# · 线上 /?exhibit=<id> 深链取同一组件的打开态，逐件断言真实数据驱动的五段结构。
-# 不引入测试框架，不做像素 diff。
-# 注意：不能开 pipefail —— grep -q 命中即退出会让上游 printf 收到 SIGPIPE，
-# 在 pipefail 下把本该成功的断言误判成失败（大 DOM 单行时尤其明显）。
-set -u
+# 唯一接缝：headless Chrome CDP。真点五张卡片 → 同一个 ExhibitModal 五段面板；
+# 三条关闭路径（头部关闭 / 遮罩 / Escape）；关闭后焦点回到原卡片。
+# 127.0.0.1 only、dummy NEXTAUTH_SECRET、端口 3103、开跑前清 3102–3112。
+set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=3103
 BASE="http://127.0.0.1:${PORT}"
-FIXTURE="file://${ROOT}/scripts/exhibit-modal-fixture.html"
-DEV_LOG=/tmp/exhibit-modal-dev-${PORT}.log
-STARTED=0
-DEV_PID=""
+DEV_LOG="/tmp/exhibit-modal-dev-${PORT}.log"
 UDIR="$(mktemp -d /tmp/exhibit-modal-chrome.XXXXXX)"
-CHROME_FLAGS=(--headless --disable-gpu --no-sandbox --disable-dev-shm-usage --hide-scrollbars --user-data-dir="$UDIR" --virtual-time-budget=8000)
+DEV_PID=""; STARTED=0
 
 cleanup() {
-  if [ "$STARTED" = "1" ] && [ -n "$DEV_PID" ]; then
-    kill "$DEV_PID" 2>/dev/null || true
-  fi
+  if [ "$STARTED" = "1" ] && [ -n "$DEV_PID" ]; then kill "$DEV_PID" 2>/dev/null || true; fi
   rm -rf "$UDIR"
 }
 trap cleanup EXIT
 
-chrome_dump() { "${CHROME}" "${CHROME_FLAGS[@]}" --dump-dom "$1" 2>/dev/null; }
-chrome_shot() { "${CHROME}" "${CHROME_FLAGS[@]}" --screenshot="$1" --window-size="$2" "$3" 2>/dev/null; }
+echo "== 清理共享 .next 的 harness dev server（3102–3112） =="
+for p in 3102 3103 3104 3105 3106 3107 3112; do
+  pids="$(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)"
+  if [ -n "$pids" ]; then echo "[setup] kill port $p: $pids"; kill $pids 2>/dev/null || true; fi
+done
+sleep 1
 
-if ! curl -4 -fsS --max-time 3 "${BASE}/" >/dev/null 2>&1; then
-  echo "[setup] starting: NEXTAUTH_SECRET=exhibit-modal-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
-  ( cd "$ROOT" && NEXTAUTH_SECRET=exhibit-modal-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1 ) >"$DEV_LOG" 2>&1 &
-  DEV_PID=$!
-  STARTED=1
+if ! curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then
+  echo "[setup] NEXTAUTH_SECRET=exhibit-modal-harness-dummy-secret pnpm dev --port ${PORT} --hostname 127.0.0.1"
+  (cd "$ROOT" && NEXTAUTH_SECRET=exhibit-modal-harness-dummy-secret pnpm dev --port "$PORT" --hostname 127.0.0.1) >"$DEV_LOG" 2>&1 &
+  DEV_PID=$!; STARTED=1
   ready=0
   for _ in $(seq 1 120); do
-    if curl -4 -fsS --max-time 3 "${BASE}/" >/dev/null 2>&1; then ready=1; break; fi
+    if curl -4 -fsS --max-time 3 "$BASE/" >/dev/null 2>&1; then ready=1; break; fi
     sleep 1
   done
-  if [ "$ready" != "1" ]; then
-    echo "FAIL dev server did not become ready at ${BASE}"
-    tail -40 "$DEV_LOG" 2>/dev/null || true
-    exit 1
-  fi
+  if [ "$ready" != "1" ]; then echo "FAIL dev server did not become ready at ${BASE}"; tail -40 "$DEV_LOG" 2>/dev/null || true; exit 1; fi
 fi
-
-if [ ! -x "$CHROME" ]; then
-  echo "FAIL headless Chrome not found at $CHROME"
-  exit 1
-fi
-
 echo "[setup] dev server reachable at ${BASE}"
-fail=0
-ok()   { echo "PASS $1"; }
-bad()  { echo "FAIL $1"; fail=1; }
-need() { if printf '%s' "$1" | grep -q "$2"; then ok "$3"; else bad "$3"; fi; }
 
-echo "== 夹具：计算样式 / 几何 / 交互（file://） =="
-fixture_lines="$(chrome_dump "$FIXTURE" \
-  | grep -E '^[[:space:]]*(PASS|FAIL) ' | sed 's/^[[:space:]]*//; s#</pre>##' || true)"
-if [ -z "$fixture_lines" ]; then
-  bad "fixture 未产出 PASS/FAIL 行"
-else
-  printf '%s\n' "$fixture_lines"
-  if printf '%s\n' "$fixture_lines" | grep -q '^FAIL '; then fail=1; fi
-fi
+if [ ! -x "$CHROME" ]; then echo "FAIL headless Chrome not found at $CHROME"; exit 1; fi
 
-echo "== 线上真实组件（/ @ 1440x900，逐件打开） =="
-IDS="card-market-nextjs card-market openedu basketball-highlights chat-ollama"
-NAMES="card-market-nextjs card-market openedu basketball-highlights chat-ollama"
-i=0
-for id in $IDS; do
-  i=$((i+1))
-  name=$(echo "$NAMES" | awk -v n="$i" '{print $n}')
-  dom="$(chrome_dump "${BASE}/?exhibit=${id}")"
-  # 虚拟时间预算下 React 水合偶尔比 dump 晚一拍；没拿到面板就重试（最多 3 次）。
-  tries=0
-  while ! printf '%s' "$dom" | grep -q 'data-exhibit-modal="true"' && [ "$tries" -lt 3 ]; do
-    sleep 1
-    dom="$(chrome_dump "${BASE}/?exhibit=${id}")"
-    tries=$((tries + 1))
-  done
+node - "$BASE" "$CHROME" "$ROOT" <<'NODE'
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const [base, chrome, root] = process.argv.slice(2);
+const port = 9600 + (process.pid % 100);
+const profile = `/tmp/exhibit-cdp-${process.pid}`;
+const proc = spawn(chrome, [
+  '--headless', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--hide-scrollbars',
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'
+], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fail = 0;
+const ok = label => console.log('PASS ' + label);
+const bad = (label, detail) => { console.log('FAIL ' + label + (detail !== undefined ? ' :: ' + JSON.stringify(detail) : '')); fail = 1; };
+const check = (cond, label, detail) => cond ? ok(label) : bad(label, detail);
 
-  if printf '%s' "$dom" | grep -q 'data-exhibit-modal="true"'; then
-    ok "展品 ${id} 打开 Modal"
-  else
-    bad "展品 ${id} 打开 Modal"
-  fi
+(async () => {
+  let target;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' });
+      if (r.ok) { target = await r.json(); break; }
+    } catch (e) {}
+    await sleep(200);
+  }
+  if (!target) throw new Error('CDP target unavailable');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  let id = 0; const pending = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  };
+  await new Promise(r => ws.onopen = r);
+  const send = (method, params = {}) => new Promise(res => {
+    const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const evaluate = async expr => {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.text);
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+  const metrics = (w, h, mobile) => send('Emulation.setDeviceMetricsOverride',
+    { width: w, height: h, deviceScaleFactor: 1, mobile });
+  const goto = async url => { await send('Page.enable'); await send('Page.navigate', { url }); await sleep(4500); };
+  const modalOpen = () => evaluate(`!!document.querySelector('[data-exhibit-modal="true"]')`);
+  const waitOpen = async () => { for (let i = 0; i < 40; i++) { if (await modalOpen()) return true; await sleep(150); } return false; };
+  const waitClosed = async () => { for (let i = 0; i < 40; i++) { if (!(await modalOpen())) return true; await sleep(150); } return false; };
 
-  if printf '%s' "$dom" | grep -q "data-exhibit-id=\"${id}\""; then
-    ok "展品 ${id} 面板绑定正确数据"
-  else
-    bad "展品 ${id} 面板绑定正确数据"
-  fi
+  await send('Runtime.enable');
+  await metrics(1440, 1000, false);
+  await goto(`${base}/`);
+  check(await evaluate(`!!document.querySelector('[data-portfolio-home]')`), '首页作品集首屏渲染');
 
-  secs="$(printf '%s' "$dom" | grep -o 'data-section="[^"]*"' | tr '\n' ' ' | sed 's/ $//')"
-  want='data-section="positioning" data-section="story" data-section="stack" data-section="shots" data-section="exit"'
-  if [ "$secs" = "$want" ]; then
-    ok "展品 ${id} 恰好五段且段序一致"
-  else
-    bad "展品 ${id} 恰好五段且段序一致 (${secs})"
-  fi
+  const ids = ['card-market-nextjs', 'card-market', 'openedu', 'basketball-highlights', 'chat-ollama'];
+  const wantSections = 'positioning,story,stack,shots,exit';
+  const wantGroups = '前端,后端,基础设施';
+  for (const exId of ids) {
+    const clicked = await evaluate(`(() => {
+      const card = document.querySelector('[data-portfolio-card][data-open-exhibit="${exId}"]');
+      if (!card) return false;
+      card.focus(); card.click(); return true;
+    })()`);
+    check(clicked === true, `卡片 ${exId} 存在且可点击`);
+    const opened = await waitOpen();
+    check(opened, `点击卡片 ${exId} 打开面板`);
+    if (!opened) continue;
+    // 面板挂载后焦点由 requestAnimationFrame 交给关闭按钮，等一拍再读，避免抢跑。
+    for (let i = 0; i < 30; i++) {
+      if (await evaluate(`document.activeElement?.getAttribute('data-exit') === 'close-head'`)) break;
+      await sleep(100);
+    }
+    const m = JSON.parse(await evaluate(`(() => {
+      const p = document.querySelector('[data-exhibit-modal="true"]');
+      const sections = Array.from(p.querySelectorAll('[data-section]')).map(e => e.getAttribute('data-section')).join(',');
+      const groups = Array.from(p.querySelectorAll('[data-stack-group]')).map(e => e.getAttribute('data-stack-group')).join(',');
+      return JSON.stringify({
+        bound: p.querySelector('[data-exhibit-id]')?.getAttribute('data-exhibit-id'),
+        sections, groups,
+        shots: !!p.querySelector('[data-shots-scroll="true"]'),
+        forms: p.querySelectorAll('form').length,
+        title: p.querySelector('#ex-modal-title')?.textContent || '',
+        focus: document.activeElement?.getAttribute('data-exit') || '',
+        term: /商品/.test(p.textContent)
+      });
+    })()`));
+    check(m.bound === exId, `面板 ${exId} 绑定正确数据`, m.bound);
+    check(m.sections === wantSections, `面板 ${exId} 恰好五段且段序一致`, m.sections);
+    check(m.groups === wantGroups, `面板 ${exId} 技术栈分三组`, m.groups);
+    check(m.shots === true, `面板 ${exId} 截图横滑容器存在`);
+    check(m.forms === 0 && !m.term, `面板 ${exId} 无表单 / 无禁用术语`);
+    check(m.title === exId, `面板 ${exId} 标题来自 exhibits.ts`, m.title);
+    check(m.focus === 'close-head', `面板 ${exId} 打开后焦点到关闭按钮`, m.focus);
 
-  groups="$(printf '%s' "$dom" | grep -o 'data-stack-group="[^"]*"' | tr '\n' ' ' | sed 's/ $//')"
-  if [ "$groups" = 'data-stack-group="前端" data-stack-group="后端" data-stack-group="基础设施"' ]; then
-    ok "展品 ${id} 技术栈分三组"
-  else
-    bad "展品 ${id} 技术栈分三组 (${groups})"
-  fi
+    // 三条关闭路径 + 焦点返回（在第一张卡片上逐条验证）
+    if (exId === ids[0]) {
+      const paths = [
+        ['头部关闭按钮', `document.querySelector('[data-exit="close-head"]').click()`],
+        ['遮罩点击', `document.querySelector('[data-ex-modal-backdrop]').click()`],
+        ['Escape 键', `document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`],
+      ];
+      for (const [label, action] of paths) {
+        // 重新打开（若上一条路径已关闭）
+        if (!(await modalOpen())) {
+          await evaluate(`(() => { const c = document.querySelector('[data-portfolio-card][data-open-exhibit="${exId}"]'); c.focus(); c.click(); })()`);
+          await waitOpen();
+        }
+        await evaluate(action);
+        const closed = await waitClosed();
+        check(closed, `关闭路径：${label}`);
+        const restored = await evaluate(`(() => {
+          const c = document.querySelector('[data-portfolio-card][data-open-exhibit="${exId}"]');
+          return document.activeElement === c;
+        })()`);
+        check(restored === true, `关闭路径：${label} 后焦点回到原卡片`);
+      }
+    } else {
+      await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
+      await waitClosed();
+    }
+  }
 
-  if printf '%s' "$dom" | grep -q 'data-shots-scroll="true"'; then
-    ok "展品 ${id} 截图横滑容器存在"
-  else
-    bad "展品 ${id} 截图横滑容器存在"
-  fi
+  // 深链接缝：?exhibit=<id> 仍打开同一个组件
+  await goto(`${base}/?exhibit=openedu`);
+  const deep = await waitOpen();
+  check(deep, '深链 ?exhibit=openedu 打开同一个面板');
+  if (deep) {
+    const bound = await evaluate(`document.querySelector('[data-exhibit-id]')?.getAttribute('data-exhibit-id')`);
+    check(bound === 'openedu', '深链面板绑定 openedu', bound);
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
+    await waitClosed();
+  }
 
-  if printf '%s' "$dom" | grep -q 'data-scene-paused="true"' \
-     && printf '%s' "$dom" | grep -q 'shop-stage--paused'; then
-    ok "展品 ${id} 场景压暗/暂停标记存在"
-  else
-    bad "展品 ${id} 场景压暗/暂停标记存在"
-  fi
+  await goto(`${base}/`);
+  const noneOpen = await modalOpen();
+  check(noneOpen === false, '未点击时面板不渲染');
 
-  if printf '%s' "$dom" | grep -q "id=\"ex-modal-title\"[^>]*>${name}<"; then
-    ok "展品 ${id} 标题来自 exhibits.ts"
-  else
-    # 标题与 id 之间可能夹 className，退一步只查名字出现在面板里
-    need "$dom" ">${name}<" "展品 ${id} 标题来自 exhibits.ts"
-  fi
+  // 截图：桌面 + 移动端底部 sheet（CDP 可给真 375px）
+  await metrics(1440, 1000, false);
+  await goto(`${base}/?exhibit=card-market-nextjs`);
+  await waitOpen();
+  let shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(`${root}/scripts/exhibit-modal-desktop.png`, Buffer.from(shot.result.data, 'base64'));
+  await metrics(375, 800, true);
+  await goto(`${base}/?exhibit=card-market-nextjs`);
+  await waitOpen();
+  await sleep(700); // 等底部 sheet 的 rise-in 动画落定
+  const sheet = JSON.parse(await evaluate(`(() => {
+    const p = document.querySelector('.ex-modal__panel');
+    const r = p.getBoundingClientRect();
+    const cs = getComputedStyle(p);
+    return JSON.stringify({ left: r.left, right: r.right, bottom: r.bottom, w: r.width,
+      innerW: innerWidth, innerH: innerHeight, radius: cs.borderTopLeftRadius });
+  })()`));
+  check(Math.abs(sheet.left) < 2 && Math.abs(sheet.right - sheet.innerW) < 2 && Math.abs(sheet.bottom - sheet.innerH) < 2,
+    '375px 面板为底部 sheet（铺满宽度贴底）', sheet);
+  check(parseFloat(sheet.radius) >= 18, '375px sheet 顶部圆角保留', sheet.radius);
+  shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  fs.writeFileSync(`${root}/scripts/exhibit-modal-sheet.png`, Buffer.from(shot.result.data, 'base64'));
+  console.log('[setup] screenshots: scripts/exhibit-modal-{desktop,sheet}.png');
 
-  if printf '%s' "$dom" | grep -qi '<form'; then
-    bad "展品 ${id} 面板无表单"
-  else
-    ok "展品 ${id} 面板无表单"
-  fi
-
-  if printf '%s' "$dom" | grep -q '商品'; then
-    bad "展品 ${id} 无禁用术语「商品」"
-  else
-    ok "展品 ${id} 无禁用术语「商品」"
-  fi
-done
-
-# 三条关闭路径 / 焦点陷阱 / 焦点环由 fixture 覆盖；这里补 sr-only 真实入口。
-closed="$(chrome_dump "${BASE}/")"
-# 工单 05 的下方可见清单也带 data-open-exhibit；只数 sr-only 可达清单里的 5 个。
-a11y="$(perl -0777 -ne 'if (/<nav\b[^>]*data-shop-a11y="true"[^>]*>.*?<\/nav>/s) { $b=$&; $n=()=$b=~/data-open-exhibit="/g; print $n }' <<<"$closed")"
-a11y="${a11y:-0}"
-if [ "$a11y" = "5" ]; then
-  ok "sr-only 清单含 5 个真实开面板按钮"
-else
-  bad "sr-only 清单含 5 个真实开面板按钮 (${a11y})"
-fi
-if printf '%s' "$closed" | grep -q 'data-exhibit-modal="true"'; then
-  bad "未打开时 Modal 不渲染"
-else
-  ok "未打开时 Modal 不渲染"
-fi
-
-# ---- 截图（人工 read_image 查看，非像素 diff） ----
-# headless Chrome 的 --window-size 会把布局视口夹到最小 500px，无法用 CLI 取到真 375px；
-# 500px 仍在 640px 断点内，能真实呈现移动端底部 sheet。
-chrome_shot "${ROOT}/scripts/exhibit-modal-desktop.png" 1440,900 "${BASE}/?exhibit=card-market-nextjs"
-chrome_shot "${ROOT}/scripts/exhibit-modal-sheet.png" 500,800 "${BASE}/?exhibit=card-market-nextjs"
-echo "[setup] screenshots: scripts/exhibit-modal-{desktop,sheet}.png"
-
-if [ "$fail" = "1" ]; then
-  echo "== 展品 Modal: FAIL =="
-  exit 1
-fi
-echo "== 展品 Modal: PASS =="
+  ws.close(); proc.kill();
+  console.log(fail ? 'CDP_FAILURES=1' : 'CDP_FAILURES=0');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('[cdp] ' + e.message); proc.kill(); process.exit(1); });
+NODE
+if [ $? -ne 0 ]; then echo "== 展品面板: FAIL =="; exit 1; fi
+echo "== 展品面板: PASS =="
 exit 0
