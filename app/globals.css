@@ -77,6 +77,12 @@
   /* 正文字号与行高来自 tailwind.config.ts 的 `body` 角色，不在 body 上再挂 text-sm 覆盖它。 */
   body {
     @apply bg-background text-foreground text-body;
+    /* 两处柔光都用语义色，深浅主题共用一条规则，不需要再写 dark 分支。 */
+    background-image:
+      radial-gradient(46rem 46rem at 10% -12%, rgb(var(--foreground) / 0.055), rgb(var(--background) / 0) 72%),
+      radial-gradient(38rem 38rem at 96% 8%, rgb(var(--rule) / 0.05), rgb(var(--background) / 0) 72%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 
   a {
@@ -280,4 +286,13 @@
     font-size: 0.9375rem;
     margin-block: 1.75em;
   }
+}
+
+/* 正文纸面：给内容一层次浅背景，和画布上的柔光拉开层级。
+   用 background-image 而不是 bg-* 工具类，书页自带底色时 tailwind-merge 才不会把它合掉。 */
+.reading-surface {
+  background-image: linear-gradient(rgb(var(--surface-muted) / 0.55), rgb(var(--surface-muted) / 0.55));
+  border: 1px solid rgb(var(--rule) / 0.1);
+  border-radius: 16px;
+  box-shadow: 0 2px 20px rgb(var(--foreground) / 0.045);
 }
