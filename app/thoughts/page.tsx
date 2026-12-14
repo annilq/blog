@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import Layout from "@/components/layout";
+import SignIn from "@/components/SignIn";
 import { getThoughts } from "./actions";
 import ThoughtForm from "./ThoughtForm";
 import ThoughtDelBtn from "./ThoughtDelBtn";
@@ -32,10 +33,15 @@ export default async function Thoughts() {
   return (
     <Layout>
       <header className="mb-10">
-        <h1 className="m-0">碎碎念</h1>
-        <p className="m-0 mt-2 text-meta text-muted">
-          短句、随记和还没成文的想法 —— 想到什么写什么。
-        </p>
+        <div className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <h1 className="m-0">碎碎念</h1>
+            <p className="m-0 mt-2 text-meta text-muted">
+              短句、随记和还没成文的想法 —— 想到什么写什么。
+            </p>
+          </div>
+          <SignIn />
+        </div>
       </header>
       <div className="space-y-4">
         {/*

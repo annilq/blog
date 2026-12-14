@@ -4,14 +4,13 @@ import Link from "next/link";
 import useWindowScroll from "react-use/lib/useWindowScroll";
 import GitHubLink from "@/components/GitHubLink";
 import ThemeToggle from "@/components/ThemeToggle";
-import SignIn from "@/components/SignIn";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/utils/utils";
 
 // 正文测量宽度是全站唯一的：header、内容、骨架屏都从这里取，改一处全站对齐。
 export const containerClass = "container max-w-content";
 
-// 全局站点头部：只保留登录与工具，站点导航统一放在页脚，避免两处重复菜单。
+// 全局站点头部：只保留站点名与工具，登录入口放在碎碎念页，站点导航统一放在页脚。
 export default function SiteHeader() {
   const { y: offsetTop } = useWindowScroll();
 
@@ -29,7 +28,6 @@ export default function SiteHeader() {
       <div className="flex flex-row items-center gap-2">
         <GitHubLink />
         <ThemeToggle />
-        <SignIn />
       </div>
     </header>
   );
