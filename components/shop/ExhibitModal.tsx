@@ -198,7 +198,7 @@ export default function ExhibitModal({
                     ? group.items.map((chip) => (
                         <span className="ex-modal__chip" key={chip}>{chip}</span>
                       ))
-                    : <span className="ex-modal__chip ex-modal__chip--empty">—</span>}
+                    : <span className="ex-modal__chip ex-modal__chip--empty">暂无</span>}
                 </div>
               </div>
             ))}

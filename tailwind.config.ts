@@ -57,6 +57,7 @@ const config: Config = {
         // 真身在 app/globals.css 的 :root —— 只在这里引用，避免字体栈出现第二份。
         sans: "var(--font-sans)",
         mono: "var(--font-mono)",
+        serif: "var(--font-serif)",
       },
       maxWidth: {
         // 正文测量宽度。44rem = 704px，扣掉 Layout 的 px-4 后可用 672px：

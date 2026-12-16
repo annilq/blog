@@ -17,7 +17,7 @@ export default function Page() {
   const bookJson = booksData as BookData[];
 
   return (
-    <Layout containerClassName="bg-surface-muted dark:bg-background">
+    <Layout>
       <header className="mb-10">
         <h1 className="m-0">书籍</h1>
         <p className="m-0 mt-2 text-meta text-muted">
@@ -29,9 +29,13 @@ export default function Page() {
           <Intro />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          {bookJson?.map((book) => (
-            <Book data={book} key={book.id} />
-          ))}
+          {bookJson?.length ? (
+            bookJson.map((book) => <Book data={book} key={book.id} />)
+          ) : (
+            <p className="m-0 rounded-xl border border-rule/10 bg-surface p-4 text-meta text-muted sm:col-span-2">
+              还没有书记录。以后读过、在读的书会放在这里。
+            </p>
+          )}
         </div>
       </div>
     </Layout>

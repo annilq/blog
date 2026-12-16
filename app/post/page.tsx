@@ -32,7 +32,7 @@ export default async function Post() {
           {range && (
             <p className="m-0 mt-2 text-meta text-muted tabular-nums">
               {range.count} 篇
-              {range.from === range.to ? ` · ${range.from} 年` : ` · ${range.from}–${range.to}`}
+              {range.from === range.to ? ` · ${range.from} 年` : ` · ${range.from}-${range.to}`}
             </p>
           )}
         </header>

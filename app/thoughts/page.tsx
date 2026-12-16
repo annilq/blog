@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "碎碎念",
-  description: "短句、随记和还没成文的想法 —— 想到什么写什么。",
+  description: "短句、随记和还没成文的想法，想到什么写什么。",
 };
 
 /*
@@ -37,7 +37,7 @@ export default async function Thoughts() {
           <div>
             <h1 className="m-0">碎碎念</h1>
             <p className="m-0 mt-2 text-meta text-muted">
-              短句、随记和还没成文的想法 —— 想到什么写什么。
+              短句、随记和还没成文的想法，想到什么写什么。
             </p>
           </div>
           <SignIn />
@@ -60,6 +60,14 @@ export default async function Thoughts() {
 
 async function ThoughtsList() {
   const thoughts = await getThoughts();
+
+  if (thoughts.length === 0) {
+    return (
+      <p className="m-0 rounded-xl border border-rule/10 bg-surface p-4 text-meta text-muted">
+        还没有碎碎念。这里会放短句、随记和还没成文的想法。
+      </p>
+    );
+  }
 
   return (
     <>

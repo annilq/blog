@@ -28,6 +28,9 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", "Courier New", monospace;
 
+  /* 衬线栈：首页品牌字标（.pf-brand）与页脚品牌字标共用这一份，改一处全站对齐。 */
+  --font-serif: "Songti SC", "Noto Serif SC", ui-serif, Georgia, serif;
+
   /* 表面：画布 → 抬升（卡片）→ 填充（表格条纹、引用块底）。 */
   --background: 255 255 255;      /* #FFFFFF  joy background.body */
   --surface: 251 252 254;         /* #FBFCFE  joy background.surface */

@@ -1,8 +1,9 @@
 import { getStaticPostById, getAllStaticPosts } from "@/lib/static-posts";
 import DateLabel from "../components/Date";
 import Layout from "@/components/layout";
+import Link from "next/link";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import { extractExcerpt } from "@/lib/util";
-import { OG_IMAGE } from "@/lib/site";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -65,6 +66,17 @@ export default async function Page({ params }: Props) {
   return (
     <Layout>
       <article className="w-full">
+        {/*
+          文章详情页可能是全站最长的滚动 —— 去掉全局 header 后没有随时能走的入口，
+          在正文顶部放一个极小的站名字标（衬线、同首页 pf-brand），点击回首页。
+          刻意不放整排导航：站名的「回到首页」是唯一出口，其余页面保持完全无头部。
+        */}
+        <Link
+          href="/"
+          className="mb-6 inline-flex font-serif text-caption font-semibold tracking-[0.16em] text-muted transition-colors hover:text-link"
+        >
+          {SITE_NAME}
+        </Link>
         <h1>{post.title}</h1>
         <div className="text-meta text-muted">
           <DateLabel date={post.date} />

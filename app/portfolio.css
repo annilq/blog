@@ -8,10 +8,6 @@
    字号严格落在 title-1..4 / body / meta / caption，最小 13px（.8125rem）。
    ============================================================ */
 
-:root {
-  --pf-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
-}
-
 .pf-num {
   font-variant-numeric: tabular-nums;
 }
@@ -33,7 +29,7 @@
   border-bottom: 1px solid rgb(var(--rule) / 0.12);
 }
 .pf-brand {
-  font-family: var(--pf-serif);
+  font-family: var(--font-serif, "Songti SC", "Noto Serif SC", Georgia, serif);
   font-size: 1.0625rem; /* title-4 */
   line-height: 1.6;
   letter-spacing: 0.16em;
@@ -91,7 +87,7 @@
 }
 .pf-hero h1 {
   margin: 18px 0 0;
-  font-family: var(--pf-serif);
+  font-family: var(--font-serif, "Songti SC", "Noto Serif SC", Georgia, serif);
   font-size: 2.25rem; /* title-1 */
   line-height: 1.25;
   letter-spacing: -0.02em;

@@ -159,7 +159,7 @@ export default function PortfolioHome() {
                   aria-label={`查看项目 ${exhibit.name} 的详情`}
                 >
                   <span className="pf-card__n pf-num">
-                    {featured ? "01 — 同业务的两套技术栈" : pad(index + 1)}
+                    {featured ? "01 · 同业务的两套技术栈" : pad(index + 1)}
                   </span>
                   <span className="pf-card__name">{exhibit.name}</span>
                   <span className="pf-card__desc">

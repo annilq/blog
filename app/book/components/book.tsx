@@ -5,11 +5,18 @@ import Icon from "@/components/Icon";
 import { Modal, ModalClose, ModalDialog, ModalOverflow, Typography } from "@mui/joy";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export default function BookCard(props: { data: Book }) {
   const { data } = props
   const [open, setOpen] = useState<boolean>(false);
+  /*
+   * 每一张书卡都常驻渲染一个弹窗（open 只控制显隐）。此前 id 写死为 "modal-title" /
+   * "modal-desc"：一页几十本书就有几十个重复 id（非法 HTML），且 ModalDialog 根本没挂
+   * aria-labelledby —— 弹窗是个没有可访问名的对话框。useId 给每个实例唯一 id 并接上。
+   */
+  const titleId = useId();
+  const descId = useId();
 
   return (
     <>
@@ -61,11 +68,21 @@ export default function BookCard(props: { data: Book }) {
         sx={{ bgcolor: 'background.paper' }}
       >
         <ModalOverflow>
-          <ModalDialog sx={{ maxWidth: "50%" }}>
+          <ModalDialog
+            sx={{
+              // 与搜索弹窗同一套宽度策略：手机 92vw、桌面 32rem。
+              // 旧 maxWidth:"50%" 在 375px 屏上只有 187px 宽，书名都放不下。
+              width: { xs: "92vw", sm: "32rem" },
+              maxWidth: { xs: "92vw", sm: "32rem" },
+              maxHeight: "70vh",
+            }}
+            aria-labelledby={titleId}
+            aria-describedby={descId}
+          >
             <ModalClose />
             <Typography
               component="h2"
-              id="modal-title"
+              id={titleId}
               level="h4"
               textColor="inherit"
               fontWeight="lg"
@@ -73,7 +90,7 @@ export default function BookCard(props: { data: Book }) {
             >
               {data.title}
             </Typography>
-            <Typography id="modal-desc" textColor="text.tertiary">
+            <Typography id={descId} textColor="text.tertiary">
               {data.description}
             </Typography>
           </ModalDialog>
