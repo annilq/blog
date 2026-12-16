@@ -175,6 +175,14 @@
   height: auto;
   margin-inline: auto;
 }
+/* 头像圆底：暖橙是 E1 的特征色，浅色用明亮的蜜橙；深色下过亮刺眼，压成焦糖橙。
+   其余形状用固定色（插画不随主题变色），只圆底做这一层主题适配。 */
+.pf-avatar__bg {
+  fill: #ffc98a;
+}
+[data-joy-color-scheme="dark"] .pf-avatar__bg {
+  fill: #d99b57;
+}
 .pf-avatar__role {
   margin-top: 12px;
   font-size: 1.0625rem; /* title-4 */
